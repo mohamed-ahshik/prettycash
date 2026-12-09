@@ -72,3 +72,5 @@ temp_data/
 # Obsidian local workspace
 .obsidian/
 docs/.obsidian/
+
+docs/design_documents/
