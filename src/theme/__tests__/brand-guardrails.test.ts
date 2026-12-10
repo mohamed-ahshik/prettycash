@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { fonts } from '../typography';
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -70,6 +71,28 @@ describe('brand guardrails', () => {
     expect(findViolations("const style = { backgroundColor: 'rgba(0,0,0,0.1)' };")).toHaveLength(0);
     expect(findViolations("const style = { backgroundColor: 'rgba(255, 255, 255, 0.2)' };")).toHaveLength(0);
     expect(findViolations('<Rect fill="url(#fade)" />')).toHaveLength(0);
+  });
+
+  it('uses Poppins weights only', () => {
+    expect(fonts).toEqual({
+      regular: 'Poppins_400Regular',
+      medium: 'Poppins_500Medium',
+      semibold: 'Poppins_600SemiBold',
+      bold: 'Poppins_700Bold',
+    });
+  });
+
+  it('has no DM Sans references', () => {
+    const oldFamily = ['DM', 'Sans'].join('');
+    const oldPackage = ['dm', 'sans'].join('-');
+    const pattern = new RegExp(`${oldFamily}|${oldPackage}`, 'i');
+    const files = [
+      path.join(ROOT, 'App.tsx'),
+      path.join(ROOT, 'package.json'),
+      ...walk(path.join(ROOT, 'src')).filter((file) => !file.includes('__tests__')),
+    ];
+    const offenders = files.filter((file) => pattern.test(fs.readFileSync(file, 'utf8')));
+    expect(offenders.map((file) => path.relative(ROOT, file))).toEqual([]);
   });
 
   it('has no raw brand values in UI code', () => {
