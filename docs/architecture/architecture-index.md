@@ -158,4 +158,4 @@ The same number always means the same module. Obsidian wikilinks connect archite
 
 ## 8. Implementation status
 
-Implementation status: Living document. Architecture documentation is current as of 2026-12-10; update it when modules, boundaries, or data flows change.
+Implementation status: Living document. Architecture documentation is current as of 2026-12-11; update it when modules, boundaries, or data flows change.

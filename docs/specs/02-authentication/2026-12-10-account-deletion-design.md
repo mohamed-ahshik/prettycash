@@ -1,6 +1,6 @@
 # Account Deletion with a 30-Day Grace Period
 
-Implementation status: Approved 2026-12-11. Implementation not started.
+Implementation status: Implemented in code 2026-12-11. Live rollout and manual integration checks are pending.
 
 ## 1. Intent
 

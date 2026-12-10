@@ -1,6 +1,6 @@
 # 02 — Authentication and Identity
 
-Implementation status: Implemented; live provider matrix verified 2026-12-10
+Implementation status: Implemented; live provider matrix verified 2026-12-10; account deletion implemented in code 2026-12-11, live rollout pending
 
 ## Purpose
 
@@ -163,7 +163,7 @@ The UID is the only key to the storage prefix and the job rows, so steps 1–3 m
 - Facebook is visible in the login UI while the Supabase provider is disabled.
 - No manual link/unlink UI for Google/Apple identities.
 - Apple sign-in is not configured (iOS is out of scope).
-- Account deletion ships in-app only. The external web deletion resource required by Play is not built, so Play submission stays blocked on that page and the privacy-policy update.
+- Account deletion is implemented in the app. The external web deletion resource required by Play is not built, so Play submission stays blocked on that page and the privacy-policy update.
 - The app-level pending lock does not block a device that stays open mid-session; every fresh load or foreground re-check shows the pending screen, and the purge still removes everything.
 
 ## Error handling

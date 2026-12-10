@@ -1,6 +1,6 @@
 # Account Deletion with a 30-Day Grace Period — Implementation Plan
 
-Implementation status: Not started. Spec approved 2026-12-11.
+Implementation status: Implemented in code 2026-12-11. Live rollout is pending.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
