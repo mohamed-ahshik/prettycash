@@ -17,7 +17,7 @@ import { deleteRecurring, insertRecurring, listRecurring, setRecurringActive } f
 import { formatTrialEnd } from '../lib/entitlement';
 import { hapticSelection, setHapticsEnabled } from '../lib/haptics';
 import { posthog } from '../lib/posthog';
-import { fonts, radii, shadows, text } from '../theme';
+import { brand, fonts, radii, shadows, text } from '../theme';
 import type { ThemeColors, ThemePreference } from '../theme';
 import { RecurringItem, UserProfile } from '../types';
 import { getErrorMessage } from '../utils/errorMessage';
@@ -367,7 +367,7 @@ export function ProfileScreen() {
                 updateProfile({ notificationsEnabled: val });
               }}
               trackColor={{ false: colors.border, true: colors.secondary }}
-              thumbColor={profile.notificationsEnabled ? colors.primary : '#FFFFFF'}
+              thumbColor={profile.notificationsEnabled ? colors.primary : brand.white}
             />
           </View>
 
@@ -383,7 +383,7 @@ export function ProfileScreen() {
                 hapticSelection();
               }}
               trackColor={{ false: colors.border, true: colors.secondary }}
-              thumbColor={profile.hapticsEnabled ? colors.primary : '#FFFFFF'}
+              thumbColor={profile.hapticsEnabled ? colors.primary : brand.white}
             />
           </View>
 
@@ -405,7 +405,7 @@ export function ProfileScreen() {
                 updateProfile({ autoCategorize: val });
               }}
               trackColor={{ false: colors.border, true: colors.secondary }}
-              thumbColor={profile.autoCategorize ? colors.primary : '#FFFFFF'}
+              thumbColor={profile.autoCategorize ? colors.primary : brand.white}
             />
           </View>
 

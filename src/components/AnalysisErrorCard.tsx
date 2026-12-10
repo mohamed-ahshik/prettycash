@@ -193,7 +193,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   iconText: {
     fontSize: 16,
     fontFamily: fonts.bold,
-    fontWeight: '800',
     color: colors.expenseText,
   },
   headCopy: {
@@ -202,7 +201,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   eyebrow: {
     fontSize: 9,
     fontFamily: fonts.bold,
-    fontWeight: '800',
     letterSpacing: 1.2,
     color: colors.mutedForeground,
   },
@@ -211,7 +209,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: 20,
     lineHeight: 24,
     fontFamily: fonts.bold,
-    fontWeight: '800',
     letterSpacing: -0.4,
     color: colors.foreground,
   },
@@ -267,7 +264,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   primaryText: {
     fontSize: 13,
     fontFamily: fonts.bold,
-    fontWeight: '800',
     color: colors.primaryForeground,
   },
   secondary: {

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useCurrency } from '../context/CurrencyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
-import { fonts, radii } from '../theme';
+import { brand, fonts, radii } from '../theme';
 import type { ThemeColors } from '../theme';
 import { RecurringItem } from '../types';
 import { hapticSelection, hapticWarning } from '../lib/haptics';
@@ -134,7 +134,7 @@ export function RecurringModal({
                         value={item.active}
                         onValueChange={() => onToggleActive(item.id)}
                         trackColor={{ false: colors.border, true: colors.secondary }}
-                        thumbColor={item.active ? colors.primary : '#FFFFFF'}
+                        thumbColor={item.active ? colors.primary : brand.white}
                       />
                       <Pressable style={styles.trashBtn} onPress={() => setConfirmId(item.id)}>
                         <Icon name="trash-can-outline" size={18} color={colors.expenseText} />

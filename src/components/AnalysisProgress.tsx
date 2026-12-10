@@ -194,7 +194,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   eyebrow: {
     fontSize: 9,
     fontFamily: fonts.bold,
-    fontWeight: '800',
     letterSpacing: 1.2,
     color: colors.mutedForeground,
   },
@@ -203,7 +202,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: 22,
     lineHeight: 26,
     fontFamily: fonts.bold,
-    fontWeight: '800',
     letterSpacing: -0.4,
     color: colors.foreground,
   },
@@ -215,7 +213,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.secondaryForeground,
     fontSize: 9,
     fontFamily: fonts.bold,
-    fontWeight: '800',
   },
   receiptRow: {
     flexDirection: 'row',
@@ -278,7 +275,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   stageTextActive: {
     fontFamily: fonts.bold,
-    fontWeight: '800',
     color: colors.foreground,
   },
   progressTrack: {
