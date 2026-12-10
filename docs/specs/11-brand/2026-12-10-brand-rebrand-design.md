@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-10
 **Status:** Approved
-**Implementation status:** Approved; PRs 1–3 not started (`feat/brand-foundation`, `feat/brand-typography`, `feat/brand-assets`).
+**Implementation status:** Implemented in PRs 1–3; pending merge and device verification.
 
 ---
 
@@ -137,6 +137,8 @@ export const fonts = {
 - `text.money` keeps `fontVariant: ['tabular-nums']`. Poppins has no `tnum` feature (same as DM Sans today), so numeric alignment behaviour is unchanged; verify the balance does not jitter on re-render.
 - Audit local text styles. Four styles set `fontSize` without a family today and would keep rendering in the system font: `TransactionRow.meta`, `TabBar.label`, `TabBar.labelCompact`, `SegmentedControl.compactLabel`. Each gets a Poppins family. New local text styles must always pair `fontSize` with `fontFamily`.
 - No `fontWeight` above `700`. Eight styles in `AnalysisProgress.tsx` and `AnalysisErrorCard.tsx` ask for `800` while already using `fonts.bold`; the redundant overrides are removed so Poppins Bold is the heaviest rendered face.
+- Tab labels use 8.5 pt (8 pt compact) with 50/46 pt items, sized so the longer Poppins word “Categories” fits without truncation.
+- The balance value uses `numberOfLines={1}` with `adjustsFontSizeToFit` / `minimumFontScale={0.72}`, so a 7-figure amount stays on one line at 320 pt.
 
 **My call:** use all four Poppins weights, Bold for display/title/heading and Regular/Medium for body, rather than making every string bold as the kit's one-line label suggests.
 

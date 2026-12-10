@@ -17,7 +17,7 @@ import { REVIEWER_EMAIL } from '../config';
 import { useAuth } from '../context/AuthContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { isReviewerEmail } from '../lib/reviewerEmail';
-import { fonts, radii } from '../theme';
+import { brand, fonts, radii } from '../theme';
 import type { ThemeColors } from '../theme';
 import { getAuthErrorMessage } from '../utils/errorMessage';
 
@@ -236,7 +236,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     height: 76,
     borderRadius: 22,
     alignSelf: 'center',
-    backgroundColor: colors.secondary,
+    backgroundColor: brand.green,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,

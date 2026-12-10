@@ -19,7 +19,7 @@ export function AppSplash() {
         accessible
         accessibilityLabel="PrettyCash"
       />
-      <ActivityIndicator size="small" color={brand.white} />
+      <ActivityIndicator size="small" color={brand.white} style={styles.spinner} />
     </View>
   );
 }
@@ -29,7 +29,11 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 20,
     backgroundColor: brand.green,
+  },
+  spinner: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: splash.height / 2 + 20,
   },
 });

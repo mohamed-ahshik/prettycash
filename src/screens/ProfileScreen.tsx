@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import { PageLogo } from '../components/PageLogo';
 import { getProfile, upsertProfile } from '../data/repositories/profileRepo';
 import { deleteRecurring, insertRecurring, listRecurring, setRecurringActive } from '../data/repositories/recurringRepo';
 import { formatTrialEnd } from '../lib/entitlement';
@@ -207,7 +208,7 @@ export function ProfileScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {error ? <AlertBanner message={error} /> : null}
 
-        <Text style={[text.title, styles.screenTitle]}>Profile</Text>
+        <PageLogo page="profile" style={styles.pageLogo} />
 
         {/* Hero Card */}
         <View style={styles.heroCard}>
@@ -502,11 +503,10 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   content: {
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 24,
     paddingBottom: 120,
   },
-  screenTitle: {
-    color: colors.foreground,
+  pageLogo: {
     marginBottom: 16,
   },
   heroCard: {

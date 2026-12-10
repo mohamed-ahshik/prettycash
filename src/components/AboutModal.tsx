@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
-import { fonts, radii } from '../theme';
+import { brand, fonts, radii } from '../theme';
 import type { ThemeColors } from '../theme';
 import { Icon } from './Icon';
 import { BrandMark } from './BrandMark';
@@ -86,7 +86,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: colors.secondary,
+    backgroundColor: brand.green,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,

@@ -41,5 +41,9 @@ export function AnimatedNumber({ value, format, style }: AnimatedNumberProps) {
     };
   }, [value, reduceMotion]);
 
-  return <Text style={style}>{format(display)}</Text>;
+  return (
+    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={style}>
+      {format(display)}
+    </Text>
+  );
 }

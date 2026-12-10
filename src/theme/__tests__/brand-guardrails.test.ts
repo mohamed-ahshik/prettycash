@@ -140,6 +140,15 @@ describe('brand guardrails', () => {
     expect(offenders.map((file) => path.relative(ROOT, file))).toEqual([]);
   });
 
+  it('detects a local text style without a family', () => {
+    expect(findStylesMissingFontFamily('const s = StyleSheet.create({ a: { fontSize: 12 } });')).toEqual(['a']);
+    expect(findStylesMissingFontFamily('const s = StyleSheet.create({ a: { fontSize: 12, fontFamily: fonts.body } });')).toEqual([]);
+  });
+
+  it('collects the UI files it claims to scan', () => {
+    expect(collectUiFiles().length).toBeGreaterThan(10);
+  });
+
   it('gives every local text style a font family', () => {
     const offenders = collectUiFiles().flatMap((file) => {
       const relative = path.relative(ROOT, file);
@@ -149,6 +158,23 @@ describe('brand guardrails', () => {
     });
 
     expect(offenders).toEqual([]);
+  });
+
+  it('starts all page headers at the same top padding', () => {
+    const screens = ['HomeScreen', 'InsightsScreen', 'CategoriesScreen', 'ProfileScreen'];
+    const misaligned = screens.filter((screen) => {
+      const source = fs.readFileSync(path.join(ROOT, 'src/screens', `${screen}.tsx`), 'utf8');
+      const content = source.match(/content:\s*\{([\s\S]*?)\n\s{2}\},/)?.[1] ?? '';
+      return !/paddingTop:\s*24\b/.test(content);
+    });
+
+    expect(misaligned).toEqual([]);
+  });
+
+  it('keeps the tab fade transition', () => {
+    const app = fs.readFileSync(path.join(ROOT, 'App.tsx'), 'utf8');
+    const screenOptions = app.match(/screenOptions=\{\{([\s\S]*?)\}\}/)?.[1] ?? '';
+    expect(screenOptions).toContain("animation: 'fade'");
   });
 
   it('has no raw brand values in UI code', () => {
