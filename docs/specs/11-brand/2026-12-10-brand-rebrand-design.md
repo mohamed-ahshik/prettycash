@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-10
 **Status:** Approved
-**Implementation status:** Approved; PRs 1–3 not started (`feat/brand-foundation`, `feat/brand-typography`, `feat/brand-assets`).
+**Implementation status:** Implemented in PRs 1–3; pending merge and device verification.
 
 ---
 
