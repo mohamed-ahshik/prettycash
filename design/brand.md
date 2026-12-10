@@ -12,7 +12,7 @@ Use these exact values when creating screens, screenshots, marketing images or i
 - **Vibe:** calm, trustworthy, premium — forest green on warm paper
 - **Primary accent:** `#00674F`
 - **Typography:** Poppins 400 / 500 / 600 / 700
-- **Page headers:** one page-specific logo per tab (36 px, 10 px radius, direct on the background)
+- **Page headers:** one page-specific logo per tab (40 px, 10 px radius, direct on the background)
 - **Tab transition:** fade (`animation: 'fade'`)
 
 ---
@@ -161,10 +161,10 @@ Every tab header uses its page-specific logo. No text title.
 | Insights | `assets/page-logos/insights.png` |
 | Profile | `assets/page-logos/profile.png` |
 
-- `PageLogo` renders **36 × 36** with `borderRadius: 10`, `resizeMode="contain"`, directly on the background — no tile.
-- Assets are 144 × 144 transparent (4×) with consistent clear space, so all four align.
+- `PageLogo` renders **40 × 40** with `borderRadius: 10`, `resizeMode="contain"`, directly on the background — no tile.
+- Assets are 160 × 160 transparent (4×) with consistent clear space, so all four align.
 - Home and Insights put the date to the right; Categories keeps the Add button; Profile uses the logo alone.
-- One fixed 36 px header slot on every page.
+- One fixed 40 px header slot on every page.
 
 ### Splash
 
