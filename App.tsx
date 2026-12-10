@@ -7,11 +7,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { PostHogProvider } from 'posthog-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TabBar } from './src/components/TabBar';
 import { AppSplash } from './src/components/AppSplash';
+import { WebFrame } from './src/components/WebFrame';
 import { SHOW_AUTH_UI } from './src/config';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { CurrencyProvider, useCurrency } from './src/context/CurrencyContext';
@@ -71,10 +72,13 @@ export default function App() {
 
 function Gate() {
   const { session, loading, authError, retrySession } = useAuth();
-  const styles = useThemedStyles(makeStyles);
 
   if (loading) {
-    return <AppSplash />;
+    return (
+      <WebFrame>
+        <AppSplash />
+      </WebFrame>
+    );
   }
 
   if (!session) {
@@ -84,23 +88,18 @@ function Gate() {
           <LoginScreen />
         </SafeAreaProvider>
       );
-      if (Platform.OS === 'web') {
-        return (
-          <View style={styles.webOuter}>
-            <View style={styles.phoneFrame}>{login}</View>
-          </View>
-        );
-      }
-      return login;
+      return <WebFrame>{login}</WebFrame>;
     }
     return (
-      <AuthError
-        error={
-          authError ??
-          'Could not start a session. Enable Anonymous sign-ins in Supabase (Authentication → Providers), then retry.'
-        }
-        onRetry={retrySession}
-      />
+      <WebFrame>
+        <AuthError
+          error={
+            authError ??
+            'Could not start a session. Enable Anonymous sign-ins in Supabase (Authentication → Providers), then retry.'
+          }
+          onRetry={retrySession}
+        />
+      </WebFrame>
     );
   }
 
@@ -188,11 +187,19 @@ function Bootstrap({ children }: { children: React.ReactNode }) {
   }, [user, ready]);
 
   if (error) {
-    return <BootstrapError error={error} onRetry={() => setAttempt((a) => a + 1)} />;
+    return (
+      <WebFrame>
+        <BootstrapError error={error} onRetry={() => setAttempt((a) => a + 1)} />
+      </WebFrame>
+    );
   }
 
   if (!ready) {
-    return <AppSplash />;
+    return (
+      <WebFrame>
+        <AppSplash />
+      </WebFrame>
+    );
   }
 
   return <>{children}</>;
@@ -227,7 +234,6 @@ function AuthError({ error, onRetry }: { error: string; onRetry: () => void }) {
 }
 
 function AppNavigator() {
-  const styles = useThemedStyles(makeStyles);
   const { colors, isDark } = useTheme();
   const navigationRef = useNavigationContainerRef();
   const navigationTheme: Theme = useMemo(
@@ -289,15 +295,7 @@ function AppNavigator() {
     </NavigationContainer>
   );
 
-  if (Platform.OS === 'web') {
-    return (
-      <View style={styles.webOuter}>
-        <View style={styles.phoneFrame}>{content}</View>
-      </View>
-    );
-  }
-
-  return content;
+  return <WebFrame>{content}</WebFrame>;
 }
 
 const rootStyles = StyleSheet.create({
@@ -339,18 +337,5 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: '700',
     fontFamily: fonts.bold,
     color: colors.primaryForeground,
-  },
-  webOuter: {
-    flex: 1,
-    backgroundColor: colors.canvas,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  phoneFrame: {
-    flex: 1,
-    width: '100%',
-    maxWidth: 430,
-    backgroundColor: colors.background,
-    boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 24, color: 'rgba(0,0,0,0.1)' }],
   },
 });
