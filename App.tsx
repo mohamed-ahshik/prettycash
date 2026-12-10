@@ -12,11 +12,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TabBar } from './src/components/TabBar';
 import { AppSplash } from './src/components/AppSplash';
+import { DeletionGate } from './src/components/DeletionGate';
 import { WebFrame } from './src/components/WebFrame';
 import { SHOW_AUTH_UI } from './src/config';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { CurrencyProvider, useCurrency } from './src/context/CurrencyContext';
 import { CategoriesProvider } from './src/context/CategoriesContext';
+import { DeletionProvider } from './src/context/DeletionContext';
 import { MonthProvider } from './src/context/MonthContext';
 import { PendingRecurringProvider } from './src/context/PendingRecurringContext';
 import { isAppReady } from './src/utils/appReadiness';
@@ -104,19 +106,23 @@ function Gate() {
   }
 
   return (
-    <Bootstrap>
-      <SafeAreaProvider>
-        <CategoriesProvider>
-          <TransactionsProvider>
-            <PendingRecurringProvider>
-              <MonthProvider>
-                <AppNavigator />
-              </MonthProvider>
-            </PendingRecurringProvider>
-          </TransactionsProvider>
-        </CategoriesProvider>
-      </SafeAreaProvider>
-    </Bootstrap>
+    <DeletionProvider>
+      <DeletionGate>
+        <Bootstrap>
+          <SafeAreaProvider>
+            <CategoriesProvider>
+              <TransactionsProvider>
+                <PendingRecurringProvider>
+                  <MonthProvider>
+                    <AppNavigator />
+                  </MonthProvider>
+                </PendingRecurringProvider>
+              </TransactionsProvider>
+            </CategoriesProvider>
+          </SafeAreaProvider>
+        </Bootstrap>
+      </DeletionGate>
+    </DeletionProvider>
   );
 }
 

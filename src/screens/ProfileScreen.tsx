@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AboutModal } from '../components/AboutModal';
 import { AlertBanner } from '../components/AlertBanner';
 import { CurrencyPickerModal } from '../components/CurrencyPickerModal';
+import { DeleteAccountModal } from '../components/DeleteAccountModal';
 import { Icon } from '../components/Icon';
 import { RecurringModal } from '../components/RecurringModal';
 import { SegmentedControl } from '../components/SegmentedControl';
@@ -54,6 +55,7 @@ export function ProfileScreen() {
   const [recurringVisible, setRecurringVisible] = useState(false);
   const [currencyVisible, setCurrencyVisible] = useState(false);
   const [aboutVisible, setAboutVisible] = useState(false);
+  const [deleteVisible, setDeleteVisible] = useState(false);
 
   useEffect(() => {
     if (!session) return;
@@ -447,6 +449,24 @@ export function ProfileScreen() {
         </Pressable>
 
         <Pressable
+          style={({ pressed }) => [styles.menuRow, styles.deleteRow, pressed && styles.pressed]}
+          onPress={() => setDeleteVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Delete account"
+        >
+          <View style={[styles.menuIconBox, { backgroundColor: colors.dangerSurface }]}>
+            <Icon name="delete-outline" size={20} color={colors.expenseText} />
+          </View>
+          <View style={styles.menuInfo}>
+            <Text style={[styles.menuTitle, styles.deleteTitle]}>Delete account</Text>
+            <Text style={styles.menuSubtitle}>
+              Permanently remove your data after a 30-day grace period.
+            </Text>
+          </View>
+          <Icon name="chevron-right" size={20} color={colors.mutedForeground} />
+        </Pressable>
+
+        <Pressable
           style={({ pressed }) => [styles.menuRow, styles.signOutRow, pressed && styles.pressed]}
           onPress={() => {
             void handleSignOut();
@@ -480,6 +500,8 @@ export function ProfileScreen() {
       />
 
       <AboutModal visible={aboutVisible} onClose={() => setAboutVisible(false)} />
+
+      <DeleteAccountModal visible={deleteVisible} onClose={() => setDeleteVisible(false)} />
     </SafeAreaView>
   );
 }
@@ -586,6 +608,12 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     borderColor: colors.dangerSurface,
   },
   signOutTitle: {
+    color: colors.expenseText,
+  },
+  deleteRow: {
+    borderColor: colors.dangerSurface,
+  },
+  deleteTitle: {
     color: colors.expenseText,
   },
   menuInfo: {
