@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.delete-account]
 verify_jwt = true
+
+[functions.purge-deletion-requests]
+verify_jwt = false
