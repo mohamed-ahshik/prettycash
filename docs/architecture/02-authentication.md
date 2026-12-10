@@ -1,6 +1,6 @@
 # 02 — Authentication and Identity
 
-Implementation status: Implemented
+Implementation status: Implemented; live provider matrix verified 2026-12-10
 
 ## Purpose
 
@@ -12,7 +12,9 @@ Own user authentication, session restoration, identity propagation, and login su
 - Support browser OAuth on web.
 - Support native Google Sign-In through Google Play Services / iOS Google SDK.
 - Support email OTP/magic links.
+- Support the Play reviewer email/password path.
 - Handle deep links and PKCE code exchange.
+- Keep the UI aligned with the providers that are actually enabled.
 - Keep PostHog identity synchronized with the Supabase user.
 - Remove the device push token on sign-out.
 - Decide whether the app shows login or an anonymous session.
@@ -28,11 +30,25 @@ Own user authentication, session restoration, identity propagation, and login su
 - `src/lib/notifications.ts` — push-token cleanup on sign-out.
 - `src/config.ts` — `SHOW_AUTH_UI` and backend URL resolution.
 
+## Login methods
+
+Live provider status comes from the Supabase project settings (`/auth/v1/settings`), checked 2026-12-10.
+
+| Method | Entry point | Platform | Status | Notes |
+|---|---|---|---|---|
+| Email magic link | email field → Continue | Android, web | **Enabled** | Normal path for users and reviewers. Sent via `signInWithOtp`; the link returns to the app/web origin. |
+| Email + password | email equals `EXPO_PUBLIC_TEST_EMAIL` | Android, web | **Enabled for reviewer only** | The password field replaces the magic link for the Play reviewer account. The password is typed, never stored or bundled. |
+| Google | Continue with Google | Android native; web OAuth | **Enabled** | Android uses the Google SDK then `supabase.auth.signInWithIdToken`; web uses browser OAuth. iOS client ID is deferred. |
+| Facebook | Continue with Facebook | Native browser OAuth; web OAuth | **Disabled in Supabase** | The button is currently visible in `LoginScreen`, but the provider is off; tapping it fails until Facebook is enabled. |
+| Apple | none | — | **Not implemented** | Supabase Apple provider is off. iOS is out of scope for now; an Apple private-relay email would be a separate account unless manually linked. |
+
+Provider settings on the live project: `email: true`, `google: true`, `facebook: false`, `apple: false`, `mailer_autoconfirm: false`, `disable_signup: false`.
+
 ## Authentication flows
 
 ### Browser OAuth
 
-Used on web for Google and on all platforms for Facebook.
+Used on web for Google, and on all platforms for Facebook when the provider is enabled.
 
 ```text
 LoginScreen
@@ -60,17 +76,35 @@ Native Google requires:
 - the Web client ID as the token audience,
 - an EAS development/production build.
 
-### Email OTP
+### Email OTP / magic link
 
 ```text
 email → supabase.auth.signInWithOtp
-     → email link → app deep link
+     → email link → app deep link (prettycash://auth/callback)
      → exchangeCodeForSession
 ```
+
+This is a magic-link flow, not a password signup. If the email already belongs to a confirmed user created with Google, Supabase sends the magic link and signs into that same user. The “no email sent / obfuscated response” behaviour applies to email/password signup, not to the magic-link endpoint.
+
+### Identity linking
+
+Supabase's default linking domain automatically links identities with the same **verified** email to one `auth.users` user:
+
+- Email magic link → Google with the same verified email: same user, same profile, transactions and RevenueCat customer.
+- Google → email magic link with the same verified email: same user.
+- Apple “Hide My Email” returns a private relay address, which is a different email and therefore a different user unless manual linking is added.
+- The app does not currently expose `getUserIdentities`, `linkIdentity`, or `unlinkIdentity`; users cannot merge accounts manually.
 
 ## Identity and analytics
 
 `AuthProvider` subscribes to Supabase auth changes. When a user signs in, PostHog receives `identify(user.id, { email, name })`; on sign-out, PostHog resets. Email, display name, and Google/Facebook metadata are read from the Supabase user.
+
+## Known gaps
+
+- Facebook is visible in the login UI while the Supabase provider is disabled.
+- No manual link/unlink UI for Google/Apple identities.
+- Apple sign-in is not configured (iOS is out of scope).
+- Account deletion is not implemented yet; see the Android gap audit.
 
 ## Error handling
 
