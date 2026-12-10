@@ -65,7 +65,7 @@ flowchart TB
 
 ### 5.1 Startup
 
-1. `App.tsx` loads DM Sans fonts.
+1. `App.tsx` loads Poppins fonts.
 2. `ThemeProvider` resolves the system/user theme.
 3. `CurrencyProvider` supplies the selected currency.
 4. `AuthProvider` restores the Supabase session.
@@ -78,10 +78,18 @@ flowchart TB
 
 ### 5.2 Authentication
 
-- Browser OAuth remains for web and Facebook.
-- Native Google uses the Google SDK and `supabase.auth.signInWithIdToken`.
-- Email OTP uses a deep link back into the app.
+| Method | Platform | Status |
+|---|---|---|
+| Email magic link | Android, web | Enabled — normal path |
+| Email + password | Android, web | Enabled for the Play reviewer email only |
+| Google | Android native; web OAuth | Enabled |
+| Facebook | Native browser / web OAuth | Disabled in Supabase (button still visible) |
+| Apple | — | Not implemented; iOS out of scope |
+
+- Same verified email across magic link and Google resolves to one Supabase user (automatic linking); profile, data and RevenueCat follow that user ID.
+- Email OTP is a magic link: the user must click the emailed link to complete sign-in.
 - Auth state is propagated through `AuthProvider`; PostHog identity is synchronized from the Supabase user.
+- See [[02-authentication]] for the provider matrix, linking rules and known gaps.
 
 ### 5.3 Transaction write
 
@@ -149,4 +157,4 @@ The same number always means the same module. Obsidian wikilinks connect archite
 
 ## 8. Implementation status
 
-Implementation status: Living document. Architecture documentation is current as of 2026-10-31; update it when modules, boundaries, or data flows change.
+Implementation status: Living document. Architecture documentation is current as of 2026-12-10; update it when modules, boundaries, or data flows change.
