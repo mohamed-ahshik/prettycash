@@ -288,3 +288,51 @@ it('re-fetches when AppState becomes active', async () => {
 
   expect(mockGetDeletionRequest).toHaveBeenCalledTimes(2);
 });
+
+it('does not re-fetch when only the signOut reference changes', async () => {
+  const renderer = await render(
+    <DeletionProvider>
+      <Probe />
+    </DeletionProvider>,
+  );
+
+  expect(mockGetDeletionRequest).toHaveBeenCalledTimes(1);
+
+  mockAuthState.signOut = jest.fn();
+  await act(async () => {
+    renderer.update(
+      <DeletionProvider>
+        <Probe />
+      </DeletionProvider>,
+    );
+  });
+  await flush();
+
+  expect(mockGetDeletionRequest).toHaveBeenCalledTimes(1);
+});
+
+it('requestDeletion rejects when there is no authenticated user', async () => {
+  mockAuthState.session = null;
+
+  const renderer = await render(
+    <DeletionProvider>
+      <Probe />
+    </DeletionProvider>,
+  );
+
+  let caught: unknown;
+  const node = renderer.root
+    .findAllByProps({ testID: 'request' })
+    .find((n) => typeof n.props.onPress === 'function');
+  await act(async () => {
+    try {
+      await node?.props.onPress();
+    } catch (e) {
+      caught = e;
+    }
+  });
+
+  expect(caught).toBeInstanceOf(Error);
+  expect((caught as Error).message).toBe('not authenticated');
+  expect(mockRequestDeletion).not.toHaveBeenCalled();
+});

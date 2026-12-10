@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -37,6 +38,11 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<boolean>(() => Boolean(session));
   const loadIdRef = useRef(0);
 
+  const signOutRef = useRef(signOut);
+  useEffect(() => {
+    signOutRef.current = signOut;
+  });
+
   const load = useCallback(async () => {
     const loadId = ++loadIdRef.current;
 
@@ -56,7 +62,7 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
             setRequest(null);
             setLoading(false);
           }
-          await signOut();
+          await signOutRef.current();
           return;
         }
         throw error;
@@ -76,7 +82,7 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
       setRequest(null);
       setLoading(false);
     }
-  }, [session, signOut]);
+  }, [session]);
 
   const loadRef = useRef(load);
   useEffect(() => {
@@ -95,9 +101,11 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const requestDeletion = useCallback(async () => {
+    const userId = session?.user?.id;
+    if (!userId) throw new Error('not authenticated');
     const { purgeAfter } = await requestDeletionRequest();
     setRequest({
-      userId: session?.user?.id ?? '',
+      userId,
       requestedAt: new Date().toISOString(),
       purgeAfter,
       requestedVia: 'app',
@@ -113,16 +121,15 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAccountNow = useCallback(async () => {
     await deleteAccountNowRequest();
-    await signOut();
-  }, [signOut]);
+    await signOutRef.current();
+  }, []);
 
-  return (
-    <DeletionContext.Provider
-      value={{ loading, request, requestDeletion, cancelDeletion, deleteAccountNow }}
-    >
-      {children}
-    </DeletionContext.Provider>
+  const value = useMemo<DeletionContextValue>(
+    () => ({ loading, request, requestDeletion, cancelDeletion, deleteAccountNow }),
+    [loading, request, requestDeletion, cancelDeletion, deleteAccountNow],
   );
+
+  return <DeletionContext.Provider value={value}>{children}</DeletionContext.Provider>;
 }
 
 export function useDeletion(): DeletionContextValue {

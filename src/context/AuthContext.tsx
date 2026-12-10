@@ -179,10 +179,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     await unregisterPushToken().catch(() => {});
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      await supabase.auth.signOut({ scope: 'local' });
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (!error) return;
+    } catch {
+      // fall through to local sign-out below
     }
+    await supabase.auth.signOut({ scope: 'local' });
   };
 
   return (
