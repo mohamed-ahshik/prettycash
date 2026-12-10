@@ -1,4 +1,5 @@
 import React from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppSplash } from './AppSplash';
 import { WebFrame } from './WebFrame';
 import { DeletionPendingScreen } from '../screens/DeletionPendingScreen';
@@ -18,7 +19,9 @@ export function DeletionGate({ children }: { children: React.ReactNode }) {
   if (request) {
     return (
       <WebFrame>
-        <DeletionPendingScreen />
+        <SafeAreaProvider>
+          <DeletionPendingScreen />
+        </SafeAreaProvider>
       </WebFrame>
     );
   }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import type { DeletionRequest } from '../../types/deletion';
@@ -35,6 +36,14 @@ jest.mock('../AppSplash', () => {
   const React = require('react');
   const { Text } = require('react-native');
   return { AppSplash: () => React.createElement(Text, null, 'Splash') };
+});
+jest.mock('react-native-safe-area-context', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    SafeAreaProvider: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(View, { testID: 'safe-area-provider' }, children),
+  };
 });
 jest.mock('../../screens/DeletionPendingScreen', () => {
   const React = require('react');
@@ -85,6 +94,21 @@ it('renders DeletionPendingScreen inside WebFrame when a request is pending', ()
   expect(collectText(renderer)).toContain('Pending');
   expect(collectText(renderer)).not.toContain('app-content');
   expect(renderer.root.findByProps({ testID: 'web-frame' })).toBeTruthy();
+});
+
+it('renders DeletionPendingScreen inside a SafeAreaProvider when a request is pending', () => {
+  mockDeletion.request = { ...mockRequest };
+
+  const renderer = renderGate();
+
+  const providers = renderer.root.findAllByType(SafeAreaProvider);
+  expect(providers).toHaveLength(1);
+
+  const pendingText = providers[0]
+    .findAllByType(Text)
+    .map((node) => node.props.children)
+    .join('');
+  expect(pendingText).toContain('Pending');
 });
 
 it('renders children when there is no pending request', () => {
