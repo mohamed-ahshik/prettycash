@@ -14,6 +14,7 @@ import {
   getDeletionRequest,
   requestDeletion as requestDeletionRequest,
 } from '../data/repositories/deletionRepo';
+import { posthog } from '../lib/posthog';
 import { supabase } from '../lib/supabase';
 import { DeletionRequest } from '../types/deletion';
 import { useAuth } from './AuthContext';
@@ -74,7 +75,7 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
 
       const next = await getDeletionRequest();
       if (loadId !== loadIdRef.current) return;
-      setRequest(next);
+      setRequest(next?.status === 'pending' ? next : null);
       setLoading(false);
     } catch (e) {
       if (loadId !== loadIdRef.current) return;
@@ -111,16 +112,19 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
       requestedVia: 'app',
       status: 'pending',
     });
+    posthog?.capture('account_deletion_requested');
     return { purgeAfter };
   }, [session]);
 
   const cancelDeletion = useCallback(async () => {
     await cancelDeletionRequest();
+    posthog?.capture('account_deletion_cancelled');
     setRequest(null);
   }, []);
 
   const deleteAccountNow = useCallback(async () => {
     await deleteAccountNowRequest();
+    posthog?.capture('account_deleted');
     await signOutRef.current();
   }, []);
 

@@ -119,3 +119,13 @@ it('renders children when there is no pending request', () => {
   expect(collectText(renderer)).not.toContain('Pending');
   expect(renderer.root.findAllByProps({ testID: 'web-frame' })).toHaveLength(0);
 });
+
+it('renders children, not the pending screen, when the request is cancelled', () => {
+  mockDeletion.request = { ...mockRequest, status: 'cancelled' };
+
+  const renderer = renderGate();
+
+  expect(collectText(renderer)).toContain('app-content');
+  expect(collectText(renderer)).not.toContain('Pending');
+  expect(renderer.root.findAllByProps({ testID: 'web-frame' })).toHaveLength(0);
+});

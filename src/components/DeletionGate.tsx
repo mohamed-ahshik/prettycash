@@ -16,7 +16,7 @@ export function DeletionGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (request) {
+  if (request?.status === 'pending') {
     return (
       <WebFrame>
         <SafeAreaProvider>

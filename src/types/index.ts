@@ -40,5 +40,6 @@ export interface ReceiptDraft {
 }
 
 export * from './category';
+export * from './deletion';
 export * from './insights';
 export * from './profile';

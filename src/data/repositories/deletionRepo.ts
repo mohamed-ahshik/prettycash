@@ -40,6 +40,7 @@ export async function getDeletionRequest(): Promise<DeletionRequest | null> {
   const { data, error } = await supabase
     .from('deletion_requests')
     .select('user_id, requested_at, purge_after, requested_via, status')
+    .eq('status', 'pending')
     .maybeSingle();
 
   if (error) throw error;

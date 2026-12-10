@@ -60,7 +60,7 @@ export function DeletionPendingScreen() {
   };
 
   const confirmDelete = () => {
-    Alert.alert('Delete immediately?', 'This cannot be undone.', [
+    Alert.alert('Delete immediately?', 'This cannot be undone. Deleting your account does not cancel a Google Play subscription.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete now', style: 'destructive', onPress: () => void handleDeleteNow() },
     ]);

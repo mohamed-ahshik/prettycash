@@ -84,3 +84,37 @@ it('is a no-op when the user has no receipts', async () => {
 
   expect(remove).not.toHaveBeenCalled();
 });
+
+it('resolves when the auth user is already missing (404)', async () => {
+  const admin = {
+    from: () => ({
+      select: () => ({ eq: () => ({ range: async () => ({ data: [], error: null }) }) }),
+      delete: () => ({ eq: async () => ({ error: null }) }),
+    }),
+    storage: { from: () => ({ list: async () => ({ data: [], error: null }) }) },
+    auth: {
+      admin: { deleteUser: async () => ({ error: { status: 404, message: 'User not found' } }) },
+    },
+  } as any;
+
+  await expect(
+    purgeUser(admin, 'u1', { deletePostHogPersons: async () => {} }),
+  ).resolves.toBeUndefined();
+});
+
+it('rejects when deleting the auth user fails with a non-404 error', async () => {
+  const admin = {
+    from: () => ({
+      select: () => ({ eq: () => ({ range: async () => ({ data: [], error: null }) }) }),
+      delete: () => ({ eq: async () => ({ error: null }) }),
+    }),
+    storage: { from: () => ({ list: async () => ({ data: [], error: null }) }) },
+    auth: {
+      admin: { deleteUser: async () => ({ error: { status: 500, message: 'boom' } }) },
+    },
+  } as any;
+
+  await expect(
+    purgeUser(admin, 'u1', { deletePostHogPersons: async () => {} }),
+  ).rejects.toEqual({ status: 500, message: 'boom' });
+});

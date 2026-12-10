@@ -32,7 +32,8 @@ it('maps the deletion request row', async () => {
     },
     error: null,
   });
-  const select = jest.fn(() => ({ maybeSingle }));
+  const eq = jest.fn(() => ({ maybeSingle }));
+  const select = jest.fn(() => ({ eq }));
   from.mockReturnValue({ select });
 
   await expect(getDeletionRequest()).resolves.toEqual({
@@ -44,18 +45,19 @@ it('maps the deletion request row', async () => {
   });
   expect(from).toHaveBeenCalledWith('deletion_requests');
   expect(select).toHaveBeenCalledWith('user_id, requested_at, purge_after, requested_via, status');
+  expect(eq).toHaveBeenCalledWith('status', 'pending');
 });
 
 it('returns null when there is no deletion request', async () => {
   const maybeSingle = jest.fn().mockResolvedValue({ data: null, error: null });
-  from.mockReturnValue({ select: jest.fn(() => ({ maybeSingle })) });
+  from.mockReturnValue({ select: jest.fn(() => ({ eq: jest.fn(() => ({ maybeSingle })) })) });
 
   await expect(getDeletionRequest()).resolves.toBeNull();
 });
 
 it('throws when reading the deletion request fails', async () => {
   const maybeSingle = jest.fn().mockResolvedValue({ data: null, error: { message: 'boom' } });
-  from.mockReturnValue({ select: jest.fn(() => ({ maybeSingle })) });
+  from.mockReturnValue({ select: jest.fn(() => ({ eq: jest.fn(() => ({ maybeSingle })) })) });
 
   await expect(getDeletionRequest()).rejects.toEqual({ message: 'boom' });
 });

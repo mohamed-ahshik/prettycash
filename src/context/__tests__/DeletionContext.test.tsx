@@ -15,6 +15,7 @@ const mockGetDeletionRequest = jest.fn();
 const mockRequestDeletion = jest.fn();
 const mockCancelDeletion = jest.fn();
 const mockDeleteAccountNow = jest.fn();
+const mockCapture = jest.fn();
 
 jest.mock('../AuthContext', () => ({
   useAuth: () => mockAuthState,
@@ -23,6 +24,9 @@ jest.mock('../../lib/supabase', () => ({
   supabase: {
     auth: { getUser: () => mockGetUser() },
   },
+}));
+jest.mock('../../lib/posthog', () => ({
+  posthog: { capture: (...args: unknown[]) => mockCapture(...args) },
 }));
 jest.mock('../../data/repositories/deletionRepo', () => ({
   getDeletionRequest: (...args: unknown[]) => mockGetDeletionRequest(...args),
@@ -104,6 +108,7 @@ beforeEach(() => {
   mockRequestDeletion.mockReset();
   mockCancelDeletion.mockReset().mockResolvedValue(undefined);
   mockDeleteAccountNow.mockReset().mockResolvedValue(undefined);
+  mockCapture.mockReset();
   appStateChangeHandler = undefined;
   jest.spyOn(AppState, 'addEventListener').mockImplementation((type, handler) => {
     if (type === 'change') appStateChangeHandler = handler as unknown as (state: string) => void;
@@ -172,6 +177,25 @@ it('populates request with a pending deletion request', async () => {
   expect(text(renderer)).toContain('"status":"pending"');
 });
 
+it('leaves request null when the repository returns a cancelled row', async () => {
+  mockGetDeletionRequest.mockResolvedValue({
+    userId: 'user-1',
+    requestedAt: '2026-12-11T00:00:00Z',
+    purgeAfter: '2027-01-10T00:00:00Z',
+    requestedVia: 'app',
+    status: 'cancelled',
+  });
+
+  const renderer = await render(
+    <DeletionProvider>
+      <Probe />
+    </DeletionProvider>,
+  );
+
+  expect(text(renderer)).toContain('loading:false');
+  expect(text(renderer)).toContain('request:null');
+});
+
 it('fails open when the deletion query errors', async () => {
   mockGetDeletionRequest.mockRejectedValue(new Error('boom'));
 
@@ -238,6 +262,7 @@ it('requestDeletion sets a pending request with the returned purgeAfter', async 
   expect(text(renderer)).toContain('"status":"pending"');
   expect(text(renderer)).toContain('"userId":"user-1"');
   expect(text(renderer)).toMatch(/"requestedAt":"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
+  expect(mockCapture).toHaveBeenCalledWith('account_deletion_requested');
 });
 
 it('cancelDeletion clears the request', async () => {
@@ -259,6 +284,7 @@ it('cancelDeletion clears the request', async () => {
   await press(renderer, 'cancel');
 
   expect(mockCancelDeletion).toHaveBeenCalled();
+  expect(mockCapture).toHaveBeenCalledWith('account_deletion_cancelled');
   expect(text(renderer)).toContain('request:null');
 });
 
@@ -272,6 +298,7 @@ it('deleteAccountNow calls the repository then signs out', async () => {
   await press(renderer, 'delete-now');
 
   expect(mockDeleteAccountNow).toHaveBeenCalled();
+  expect(mockCapture).toHaveBeenCalledWith('account_deleted');
   expect(mockAuthState.signOut).toHaveBeenCalled();
 });
 

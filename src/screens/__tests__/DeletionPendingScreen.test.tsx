@@ -150,7 +150,9 @@ it('shows a confirmation alert on "Delete now" and deletes only after confirmati
 
   const calls = (Alert.alert as jest.Mock).mock.calls;
   expect(calls[0][0]).toBe('Delete immediately?');
-  expect(calls[0][1]).toBe('This cannot be undone.');
+  expect(calls[0][1]).toBe(
+    'This cannot be undone. Deleting your account does not cancel a Google Play subscription.',
+  );
 
   const buttons = calls[0][2] as AlertButton[];
   const deleteButton = buttons.find((b) => b.style === 'destructive');

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -55,6 +55,14 @@ export function DeleteAccountModal({ visible, onClose }: DeleteAccountModalProps
   const [confirmation, setConfirmation] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (visible) {
+      setConfirmation('');
+      setError(null);
+      setSubmitting(false);
+    }
+  }, [visible]);
 
   const confirmed = confirmation.trim().toUpperCase() === 'DELETE';
   const methods = signInMethodLabels(session?.user.email, session?.user.identities);
@@ -148,6 +156,7 @@ export function DeleteAccountModal({ visible, onClose }: DeleteAccountModalProps
           <TextInput
             testID="confirmation-input"
             style={styles.input}
+            accessibilityLabel="Type DELETE to confirm"
             placeholder="DELETE"
             placeholderTextColor={colors.mutedForeground}
             value={confirmation}
