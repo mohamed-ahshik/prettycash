@@ -16,6 +16,7 @@ Specs are grouped into the same numbered modules as architecture and plans.
 | 08 | Categories | [[2026-09-12-categories-screen-design]] |
 | 09 | Profile and recurring | [[2026-09-12-profile-and-recurring-design]] · [[2026-10-31-recurring-transactions-edge-function-design]] |
 | 10 | Subscriptions | [[2026-10-31-google-play-subscriptions-design]] · [[2026-11-10-revenuecat-subscriptions-and-trial-design]] · [[2026-11-18-revenuecat-only-paywall-design]] · [[2026-11-19-play-trial-revenuecat-only-design]] |
+| 11 | Brand | [[2026-12-10-brand-rebrand-design]] |
 
 ## Module notes
 
