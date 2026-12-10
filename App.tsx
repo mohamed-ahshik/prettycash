@@ -1,23 +1,24 @@
-import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
+import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import type { Theme } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { PostHogProvider } from 'posthog-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TabBar } from './src/components/TabBar';
-import { BrandMark } from './src/components/BrandMark';
+import { AppSplash } from './src/components/AppSplash';
 import { SHOW_AUTH_UI } from './src/config';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { CurrencyProvider, useCurrency } from './src/context/CurrencyContext';
 import { CategoriesProvider } from './src/context/CategoriesContext';
 import { MonthProvider } from './src/context/MonthContext';
 import { PendingRecurringProvider } from './src/context/PendingRecurringContext';
+import { isAppReady } from './src/utils/appReadiness';
 import { SubscriptionProvider } from './src/context/SubscriptionContext';
 import { ThemeProvider, useTheme, useThemedStyles } from './src/context/ThemeContext';
 import { TransactionsProvider } from './src/context/TransactionsContext';
@@ -32,26 +33,29 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { InsightsScreen } from './src/screens/InsightsScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
-import { fonts, lightColors, radii } from './src/theme';
+import { fonts, radii } from './src/theme';
 import type { ThemeColors } from './src/theme';
 import { getErrorMessage } from './src/utils/errorMessage';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ duration: 300, fade: true });
 
 const Tab = createBottomTabNavigator();
 
 export default function App() {
-  const [fontsLoaded] = useFonts({
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_600SemiBold,
-    DMSans_700Bold,
+  const [fontsLoaded, fontError] = useFonts({
+    Poppins_400Regular,
+    Poppins_500Medium,
+    Poppins_600SemiBold,
+    Poppins_700Bold,
   });
 
-  if (!fontsLoaded) {
+  if (!isAppReady(fontsLoaded, fontError)) {
     return null;
   }
 
   return (
-    <GestureHandlerRootView style={rootStyles.root}>
+    <GestureHandlerRootView style={rootStyles.root} onLayout={() => SplashScreen.hide()}>
       <ThemeProvider>
         <CurrencyProvider>
           <AuthProvider>
@@ -70,7 +74,7 @@ function Gate() {
   const styles = useThemedStyles(makeStyles);
 
   if (loading) {
-    return <Splash />;
+    return <AppSplash />;
   }
 
   if (!session) {
@@ -188,7 +192,7 @@ function Bootstrap({ children }: { children: React.ReactNode }) {
   }
 
   if (!ready) {
-    return <Splash />;
+    return <AppSplash />;
   }
 
   return <>{children}</>;
@@ -219,17 +223,6 @@ function AuthError({ error, onRetry }: { error: string; onRetry: () => void }) {
         <Text style={styles.retryButtonText}>Retry</Text>
       </Pressable>
     </View>
-  );
-}
-
-function Splash() {
-  return (
-    <Animated.View style={splashStyles.splash} entering={FadeIn.duration(320)}>
-      <View style={splashStyles.splashLogo}>
-        <BrandMark size={58} />
-      </View>
-      <ActivityIndicator size="small" color={lightColors.mutedForeground} />
-    </Animated.View>
   );
 }
 
@@ -310,24 +303,6 @@ function AppNavigator() {
 const rootStyles = StyleSheet.create({
   root: {
     flex: 1,
-  },
-});
-
-const splashStyles = StyleSheet.create({
-  splash: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 20,
-    backgroundColor: lightColors.background,
-  },
-  splashLogo: {
-    width: 72,
-    height: 72,
-    borderRadius: 22,
-    backgroundColor: lightColors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
 

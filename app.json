@@ -14,7 +14,7 @@
     "android": {
       "package": "com.mohamedahshik.prettycash",
       "adaptiveIcon": {
-        "backgroundColor": "#065247",
+        "backgroundColor": "#00674F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -36,7 +36,34 @@
       ],
       "expo-web-browser",
       "expo-status-bar",
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#00674F"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#00674F",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "android": {
+            "image": "./assets/splash-icon-android.png",
+            "imageWidth": 160,
+            "dark": {
+              "backgroundColor": "#00674F",
+              "image": "./assets/splash-icon-android.png"
+            }
+          },
+          "dark": {
+            "backgroundColor": "#00674F",
+            "image": "./assets/splash-icon.png"
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {

@@ -23,7 +23,7 @@ export const darkColors: ThemeColors = {
   accent: '#313422',
   accentForeground: brand.paleYellow,
   border: '#263330',
-  ring: '#34D399',
+  ring: brand.mint,
   incomeText: '#7BDFA0',
   expenseText: '#F87171',
   overlay: 'rgba(0,0,0,0.6)',

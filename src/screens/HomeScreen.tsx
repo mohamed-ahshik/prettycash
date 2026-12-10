@@ -10,6 +10,7 @@ import { MonthYearPickerModal } from '../components/MonthYearPickerModal';
 import { useMonth } from '../context/MonthContext';
 import { useTransactions } from '../context/TransactionsContext';
 import { useThemedStyles } from '../context/ThemeContext';
+import { PageLogo } from '../components/PageLogo';
 import { radii, shadows, text } from '../theme';
 import type { ThemeColors } from '../theme';
 import { Transaction } from '../types';
@@ -35,10 +36,8 @@ export function HomeScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <View>
-            <Text style={[text.title, styles.brandingTitle]}>PrettyCash</Text>
-            <Text style={[text.caption, styles.date]}>{formatHeaderDate()}</Text>
-          </View>
+          <PageLogo page="home" />
+          <Text style={[text.caption, styles.date]}>{formatHeaderDate()}</Text>
         </View>
 
         <MonthPicker
@@ -93,12 +92,9 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  brandingTitle: {
-    color: colors.foreground,
-  },
   date: {
     color: colors.mutedForeground,
-    marginTop: 2,
+    marginTop: 0,
   },
   sectionHeader: {
     marginTop: 28,

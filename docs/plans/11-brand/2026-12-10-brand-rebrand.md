@@ -10,7 +10,7 @@
 
 **Spec:** `docs/specs/11-brand/2026-12-10-brand-rebrand-design.md`
 
-**Implementation status:** Approved; PRs 1–3 not started.
+**Implementation status:** Implemented in PRs 1–3; pending merge and device verification.
 
 ## Global Constraints
 

@@ -7,7 +7,8 @@ import { Icon } from '../components/Icon';
 import { CATEGORY_TYPE_OPTIONS, SegmentedControl } from '../components/SegmentedControl';
 import { useCategories } from '../context/CategoriesContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
-import { fonts, radii, shadows, text } from '../theme';
+import { PageLogo } from '../components/PageLogo';
+import { fonts, radii, shadows } from '../theme';
 import type { ThemeColors } from '../theme';
 import { CategoryItem, CategoryType } from '../types';
 
@@ -25,7 +26,7 @@ export function CategoriesScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Text style={[text.title, styles.title]}>Categories</Text>
+          <PageLogo page="categories" />
           <Pressable
             style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
             onPress={() => setModalVisible(true)}
@@ -81,9 +82,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  title: {
-    color: colors.foreground,
   },
   addButton: {
     flexDirection: 'row',
