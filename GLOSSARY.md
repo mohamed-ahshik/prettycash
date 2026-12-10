@@ -199,8 +199,8 @@ The **Profile** preference that controls whether **Recurring Reminders** are del
 _Avoid_: push enabled, notification preference
 
 **User Timezone**:
-The single IANA timezone on a **Profile**, synced from the most recently foregrounded device. It is used to compute **Due Dates** for every **Recurring Item**.
-_Avoid_: local timezone, device timezone
+The single IANA timezone a **User** schedules in. It is set from the device when first needed, can be changed by the user, and does not follow travel. It is used to compute **Due Dates** for every **Recurring Item**. UTC is the fallback when no valid zone is known.
+_Avoid_: local timezone, device timezone, travel timezone
 
 **Occurrence Ledger**:
 The durable record of **Recurring Occurrences** that prevents the same item and date from being posted twice.

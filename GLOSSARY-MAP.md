@@ -28,6 +28,16 @@ PrettyCash has one bounded context: the personal ledger. Receipt analysis, recur
 - **Account deletion → all**: a **Purge** removes **Receipt Images** and then the **User**, cascading the ledger, recurring data, and push tokens.
 - **Analytics** observes every section but owns no domain data.
 
+## Known gaps
+
+The glossary records the agreed meaning; these are places where the current code still differs.
+
+- **User Timezone**: the glossary defines a stable, user-controlled home timezone. The app currently overwrites the stored zone with the latest foregrounded device on every start or foreground (`App.tsx:170-187`). Planned: a Profile timezone row with “Use device time zone,” and no automatic overwrite.
+- **Recurring Reminders**: the glossary says `notifications_enabled` gates delivery. `process-recurring` currently does not read it, so the “Payment Reminders” switch has no effect.
+- **Monthly balance**: the glossary uses **Month Balance**. Home still labels the value “Total balance.”
+- **Uncategorized**: the glossary treats it as the real expense system category plus the income display fallback. Insights can currently show a separate synthetic Uncategorized bucket alongside the real one.
+- **Account deletion**: the glossary section is planned; no schema or code exists.
+
 ## External vocabularies
 
 These are integration terms, not PrettyCash domain terms:
