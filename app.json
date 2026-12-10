@@ -36,7 +36,28 @@
       ],
       "expo-web-browser",
       "expo-status-bar",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#00674F",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "android": {
+            "image": "./assets/splash-icon-android.png",
+            "imageWidth": 160,
+            "dark": {
+              "backgroundColor": "#00674F",
+              "image": "./assets/splash-icon-android.png"
+            }
+          },
+          "dark": {
+            "backgroundColor": "#00674F",
+            "image": "./assets/splash-icon.png"
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
