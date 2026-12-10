@@ -151,6 +151,11 @@ describe('brand guardrails', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('keeps the tab fade transition', () => {
+    const app = fs.readFileSync(path.join(ROOT, 'App.tsx'), 'utf8');
+    expect(app).toContain("animation: 'fade'");
+  });
+
   it('has no raw brand values in UI code', () => {
     const violations = collectUiFiles().flatMap((file) => {
       const relative = path.relative(ROOT, file);

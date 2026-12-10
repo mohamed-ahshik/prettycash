@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BreakdownCard } from '../components/BreakdownCard';
+import { PageLogo } from '../components/PageLogo';
 import { DonutChart } from '../components/DonutChart';
 import { EmptyState } from '../components/EmptyState';
 import { MonthPicker } from '../components/MonthPicker';
@@ -38,8 +39,8 @@ export function InsightsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View>
-          <Text style={[text.title, styles.screenTitle]}>Insights</Text>
+        <View style={styles.header}>
+          <PageLogo page="insights" />
           <Text style={[text.caption, styles.date]}>{formatHeaderDate()}</Text>
         </View>
 
@@ -96,11 +97,13 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 120,
   },
-  screenTitle: {
-    color: colors.foreground,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   date: {
     color: colors.mutedForeground,
-    marginTop: 2,
+    marginTop: 0,
   },
 });
