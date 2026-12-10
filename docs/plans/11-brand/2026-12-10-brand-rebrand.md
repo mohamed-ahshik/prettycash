@@ -22,7 +22,7 @@
 - All runtime images are committed under `assets/`; `docs/design_documents/` stays gitignored.
 - Palette contrast tests must keep passing for every AA pair.
 - No raw brand hex/rgba or string-literal `fontFamily` in `App.tsx`, `src/screens/**` or `src/components/**`, except the allowlist in the spec.
-- Page headers: each tab uses its page logo at 36×36 with 10 px radius, direct on the background, no tile and no title. Home uses `home_page_logo_2`. All four must sit at the same top/left.
+- Page headers: each tab uses its page logo at 40×40 with 10 px radius, direct on the background, no tile and no title. Home uses `home_page_logo_2`. All four must sit at the same top/left.
 - Tab navigation stays on **fade** (`animation: 'fade'`), pinned by a guard test.
 - Branch/PR stack: `feat/brand-foundation` → `main`, then `feat/brand-typography` → `feat/brand-foundation`, then `feat/brand-assets` → `feat/brand-typography`.
 - Run `npm test -- --runInBand` and `npx tsc --noEmit` before each PR is opened; CI runs both.
@@ -34,7 +34,7 @@
 3. **iOS icons must be opaque and Android adaptive art must survive launcher masks** — Task 8's verification asserts every `icon.png` pixel has alpha 255 and both foreground and monochrome art stay inside the 66 dp safe circle (~313 px at 1024, ~132 px at 432).
 4. **Cold start must not flash white in dark mode and the handoff should not jump** — Task 7 renders the same splash image as the native splash for the platform and asserts the brand-green background; the PR includes a dark-mode cold-start check.
 5. **Large money values can overflow the 40 pt balance display with a wider font** — Task 5 includes a manual check with a 7-figure amount in the Home balance card.
-6. **Page logos can drift or lose legibility** — Task 10 normalizes each asset to a 144×144 canvas and asserts the box is 36×36/radius 10; the manual pass checks all four at the same position in light and dark.
+6. **Page logos can drift or lose legibility** — Task 10 normalizes each asset to a 160×160 canvas and asserts the box is 40×40/radius 10; the manual pass checks all four at the same position in light and dark.
 
 ---
 
@@ -629,12 +629,12 @@ git commit -m "feat: configure branded icon and notification assets"
 - Modify: `src/theme/__tests__/brand-guardrails.test.ts`
 
 **Interfaces:**
-- Produces: `PageLogo({ page, size = 36, style })`; `PageLogoPage = 'home' | 'categories' | 'insights' | 'profile'`.
+- Produces: `PageLogo({ page, size = 40, style })`; `PageLogoPage = 'home' | 'categories' | 'insights' | 'profile'`.
 - Consumes: the four normalized PNGs; `Image`, `ImageStyle`.
 
 - [ ] **Step 1: Write the failing `PageLogo` test**
 
-Assert that each page renders an `Image` with `width: 36`, `height: 36`, `borderRadius: 10`, `resizeMode: 'contain'`, a distinct non-empty source, and an accessibility label containing the page name.
+Assert that each page renders an `Image` with `width: 40`, `height: 40`, `borderRadius: 10`, `resizeMode: 'contain'`, a distinct non-empty source, and an accessibility label containing the page name.
 
 - [ ] **Step 2: Run it to verify it fails**
 
@@ -656,14 +656,14 @@ for page, path in SOURCES.items():
     im = Image.open(path).convert("RGBA")
     a = im.getchannel("A").point(lambda v: 255 if v > 8 else 0)
     im = im.crop(a.getbbox())
-    scale = min((144 * 0.92) / im.width, (144 * 0.92) / im.height)
+    scale = min((160 * 0.92) / im.width, (160 * 0.92) / im.height)
     im = im.resize((int(im.width * scale), int(im.height * scale)), Image.LANCZOS)
-    canvas = Image.new("RGBA", (144, 144), (0, 0, 0, 0))
-    canvas.alpha_composite(im, ((144 - im.width) // 2, (144 - im.height) // 2))
+    canvas = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
+    canvas.alpha_composite(im, ((160 - im.width) // 2, (160 - im.height) // 2))
     canvas.save(f"assets/page-logos/{page}.png")
 ```
 
-Expected: four 144×144 transparent PNGs with 4% clear space; Home uses the darker-outline `home_page_logo_2`.
+Expected: four 160×160 transparent PNGs with 4% clear space; Home uses the darker-outline `home_page_logo_2`.
 
 - [ ] **Step 4: Implement `PageLogo`**
 
@@ -680,7 +680,7 @@ Expected: PASS.
 - `InsightsScreen`: same with `<PageLogo page="insights" />`.
 - `CategoriesScreen`: replace the `Categories` title with `<PageLogo page="categories" />`; the Add button stays on the right.
 - `ProfileScreen`: replace the `Profile` title with `<PageLogo page="profile" />`.
-- Keep the 20 px gutter. The logo box is the fixed 36 px header slot on every page.
+- Keep the 20 px gutter. The logo box is the fixed 40 px header slot on every page.
 
 - [ ] **Step 7: Pin the fade transition**
 

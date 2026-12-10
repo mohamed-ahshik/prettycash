@@ -16,7 +16,7 @@ interface PageLogoProps {
   style?: StyleProp<ImageStyle>;
 }
 
-export function PageLogo({ page, size = 36, style }: PageLogoProps) {
+export function PageLogo({ page, size = 40, style }: PageLogoProps) {
   const label = page.charAt(0).toUpperCase() + page.slice(1);
 
   return (
