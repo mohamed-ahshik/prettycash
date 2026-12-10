@@ -16,6 +16,7 @@ Plans are grouped into the same numbered modules as architecture and specs.
 | 08 | Categories | [[2026-09-12-categories-screen]] |
 | 09 | Profile and recurring | [[2026-09-12-profile-and-recurring]] · [[2026-10-31-recurring-transactions-edge-function]] |
 | 10 | Subscriptions | [[2026-11-10-revenuecat-subscriptions]] · [[2026-11-18-revenuecat-only-paywall]] · [[2026-11-19-play-trial-revenuecat-only]] |
+| 11 | Brand | [[2026-12-10-brand-rebrand]] |
 
 ## Module notes
 
