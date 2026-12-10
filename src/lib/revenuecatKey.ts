@@ -15,7 +15,7 @@
 
 const TEST_STORE_PREFIX = 'test_';
 
-export type RevenueCatKeySource = 'android' | 'ios' | 'shared';
+export type RevenueCatKeySource = 'android' | 'ios' | 'web' | 'shared';
 
 export type RevenueCatKeyResolution =
   | { apiKey: string; source: RevenueCatKeySource }
@@ -26,6 +26,7 @@ export interface RevenueCatKeyCandidates {
   sharedKey?: string | null;
   androidKey?: string | null;
   iosKey?: string | null;
+  webKey?: string | null;
 }
 
 export function isTestStoreKey(key: string | null | undefined): boolean {
@@ -42,11 +43,15 @@ export function resolveRevenueCatApiKey({
   sharedKey,
   androidKey,
   iosKey,
+  webKey,
 }: RevenueCatKeyCandidates): RevenueCatKeyResolution {
+  const isWeb = platform === 'web';
   const ordered: Array<{ source: RevenueCatKeySource; key: string | null }> = [
     { source: 'android', key: platform === 'android' ? clean(androidKey) : null },
     { source: 'ios', key: platform === 'ios' ? clean(iosKey) : null },
-    { source: 'shared', key: clean(sharedKey) },
+    { source: 'web', key: isWeb ? clean(webKey) : null },
+    // A mobile store key is never valid for the web SDK.
+    { source: 'shared', key: isWeb ? null : clean(sharedKey) },
   ];
 
   for (const { source, key } of ordered) {

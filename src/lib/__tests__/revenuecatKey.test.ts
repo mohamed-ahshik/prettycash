@@ -79,6 +79,27 @@ describe('resolveRevenueCatApiKey', () => {
     });
   });
 
+  it('never falls back to a mobile key on web', () => {
+    expect(
+      resolveRevenueCatApiKey({
+        platform: 'web',
+        sharedKey: LIVE_ANDROID,
+        androidKey: LIVE_ANDROID,
+        iosKey: LIVE_IOS,
+      }),
+    ).toEqual({ apiKey: null, reason: 'missing' });
+  });
+
+  it('uses a web key on web', () => {
+    expect(
+      resolveRevenueCatApiKey({
+        platform: 'web',
+        webKey: 'rc_web_live_key',
+        sharedKey: LIVE_ANDROID,
+      }),
+    ).toEqual({ apiKey: 'rc_web_live_key', source: 'web' });
+  });
+
   it('ignores blank and whitespace-only keys', () => {
     expect(
       resolveRevenueCatApiKey({

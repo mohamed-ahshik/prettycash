@@ -69,6 +69,7 @@ function getApiKey(): RevenueCatKeyResolution {
     sharedKey: process.env.EXPO_PUBLIC_REVENUECAT_API_KEY,
     androidKey: process.env.EXPO_PUBLIC_REVENUECAT_GOOGLE_API_KEY,
     iosKey: process.env.EXPO_PUBLIC_REVENUECAT_APPLE_API_KEY,
+    webKey: process.env.EXPO_PUBLIC_REVENUECAT_WEB_API_KEY,
   });
 }
 
@@ -99,6 +100,7 @@ function ensureConfigured(): string | null {
 }
 
 async function currentAppUserID(): Promise<string | null> {
+  if (configuredApiKey === null) return null;
   try {
     return await Purchases.getAppUserID();
   } catch {
