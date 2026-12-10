@@ -1,3 +1,4 @@
+export { brand } from './brand';
 export { colors } from './colors';
 export { lightColors, darkColors, resolveScheme } from './palettes';
 export type { ThemeColors, ThemePreference, ThemeScheme } from './palettes';
