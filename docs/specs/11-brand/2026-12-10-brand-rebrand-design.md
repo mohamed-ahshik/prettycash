@@ -162,9 +162,9 @@ Each tab screen replaces its text title with its page-specific logo from `docs/d
 | Insights | `insight_page_logo.png` |
 | Profile | `profile_page_logo.png` |
 
-- New `PageLogo` component: **36 × 36**, `borderRadius: 10`, `resizeMode="contain"`, rendered directly on the page background with **no tile**.
-- One fixed 36 px header slot on every screen so all four logos sit at the same top/left position. Home and Insights put the date to the right; Categories keeps the Add button on the right; Profile shows the logo alone.
-- Runtime assets are normalized to **144 × 144** transparent PNGs (4× for 36 pt): trimmed to the artwork, centered with 4% clear space, so the visible art aligns across pages.
+- New `PageLogo` component: **40 × 40**, `borderRadius: 10`, `resizeMode="contain"`, rendered directly on the page background with **no tile**.
+- One fixed 40 px header slot on every screen so all four logos sit at the same top/left position. Home and Insights put the date to the right; Categories keeps the Add button on the right; Profile shows the logo alone.
+- Runtime assets are normalized to **160 × 160** transparent PNGs (4× for 40 pt): trimmed to the artwork, centered with 4% clear space, so the visible art aligns across pages.
 - No page-title text remains in these headers. The multi-colour wordmark stays a marketing lockup and is not added to the UI.
 
 **Navigation transition**
@@ -184,7 +184,7 @@ Generate from the kit's SVG/transparent PNG sources (one-off script; source file
 | `assets/splash-icon.png` | Transparent vertical lockup | iOS: mark + “PrettyCash” wordmark, 8% clear space on every side |
 | `assets/splash-icon-android.png` | Transparent mark only | Android 12+ masks the splash image into the icon slot; a wordmark would be cropped or unreadable |
 | `assets/notification-icon.png` | 96×96, transparent | All-white mascot silhouette for Android notifications, ~60% of the canvas |
-| `assets/page-logos/{home,categories,insights,profile}.png` | 144×144, transparent | Normalized page-header logos at 4×; 36 pt display, 10 px radius, no tile |
+| `assets/page-logos/{home,categories,insights,profile}.png` | 160×160, transparent | Normalized page-header logos at 4×; 40 pt display, 10 px radius, no tile |
 | `assets/favicon.png` | 48×48 | Mascot on `#00674F` |
 
 `app.json` changes:
@@ -297,7 +297,7 @@ Generate from the kit's SVG/transparent PNG sources (one-off script; source file
 5. The launcher icon, adaptive icon, splash, favicon and Android notification icon are the mascot artwork; Android's splash uses the mark-only asset, including in dark mode.
 6. Login and About show the mascot mark on a brand-green tile, legible in both themes.
 7. Cold start goes native splash → branded in-app loading screen with no light flash and no visible size jump, in both themes; the loading screen has a light status bar.
-8. Each tab header shows its 36 px page logo with 10 px radius, no tile and no text title, at the same top/left position on all four pages; Home uses `home_page_logo_2`.
+8. Each tab header shows its 40 px page logo with 10 px radius, no tile and no text title, at the same top/left position on all four pages; Home uses `home_page_logo_2`.
 9. Switching tabs keeps the fade transition (`animation: 'fade'`).
 10. Adding `color: '#123456'` to a screen or component makes `npm run test:brand` fail; `rgba(0,0,0,0.1)` and `rgba(255,255,255,0.2)` pass as functional literals, and the same change in `src/data/` or `SocialLogo.tsx` passes.
 11. `npm test -- --runInBand` passes (39+ suites), and `npx tsc --noEmit` is clean.

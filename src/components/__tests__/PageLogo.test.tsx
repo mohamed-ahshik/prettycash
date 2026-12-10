@@ -34,8 +34,8 @@ it.each(pages)('renders the %s page logo at 36px with a 10px radius', (page) => 
   const image = renderer!.root.findByType(Image);
   const style = StyleSheet.flatten(image.props.style);
 
-  expect(style.width).toBe(36);
-  expect(style.height).toBe(36);
+  expect(style.width).toBe(40);
+  expect(style.height).toBe(40);
   expect(style.borderRadius).toBe(10);
   expect(image.props.resizeMode).toBe('contain');
   expect(image.props.accessibilityLabel.toLowerCase()).toContain(page);
