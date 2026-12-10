@@ -15,4 +15,5 @@ it('gives Poppins room for the longest tab label', () => {
   expect(styleBlock('label')).toMatch(/fontFamily:\s*fonts\.medium/);
   expect(styleBlock('labelActive')).toMatch(/fontFamily:\s*fonts\.bold/);
   expect(source).not.toMatch(/fontFamily:\s*isFocused/);
+  expect(source).toContain('adjustsFontSizeToFit');
 });

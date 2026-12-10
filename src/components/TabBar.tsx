@@ -60,6 +60,8 @@ function TabItem({ label, icon, color, isFocused, compact = false, onPress }: Ta
             { color },
           ]}
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
         >
           {label}
         </Text>
