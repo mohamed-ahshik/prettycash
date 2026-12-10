@@ -5,6 +5,18 @@ import { PageLogo, type PageLogoPage } from '../PageLogo';
 
 const pages: PageLogoPage[] = ['home', 'categories', 'insights', 'profile'];
 
+it('maps a distinct asset to each page', () => {
+  const sources = pages.map((page) => {
+    let renderer: TestRenderer.ReactTestRenderer;
+    act(() => {
+      renderer = TestRenderer.create(<PageLogo page={page} />);
+    });
+    return JSON.stringify(renderer!.root.findByType(Image).props.source);
+  });
+
+  expect(new Set(sources).size).toBe(pages.length);
+});
+
 it.each(pages)('renders the %s page logo at 36px with a 10px radius', (page) => {
   let renderer: TestRenderer.ReactTestRenderer;
 
