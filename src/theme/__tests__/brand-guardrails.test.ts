@@ -29,6 +29,51 @@ function collectUiFiles(): string[] {
 
 type Violation = { line: number; value: string };
 
+function matchingBrace(source: string, open: number): number {
+  let depth = 0;
+  for (let index = open; index < source.length; index += 1) {
+    if (source[index] === '{') depth += 1;
+    if (source[index] === '}') {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+}
+
+function findStylesMissingFontFamily(source: string): string[] {
+  const missing: string[] = [];
+  let searchFrom = 0;
+
+  while (true) {
+    const createIndex = source.indexOf('StyleSheet.create(', searchFrom);
+    if (createIndex === -1) break;
+    const open = source.indexOf('{', createIndex);
+    const close = matchingBrace(source, open);
+    const body = source.slice(open + 1, close);
+    let index = 0;
+
+    while (index < body.length) {
+      const entry = /^\s*([A-Za-z0-9_]+):\s*\{/.exec(body.slice(index));
+      if (!entry) {
+        index += 1;
+        continue;
+      }
+      const entryOpen = index + entry[0].length - 1;
+      const entryClose = matchingBrace(body, entryOpen);
+      const block = body.slice(entryOpen, entryClose + 1);
+      const hasFamily =
+        block.includes('fontFamily:') || block.includes('...text.') || block.includes('...fonts');
+      if (block.includes('fontSize:') && !hasFamily) missing.push(entry[1]);
+      index = entryClose + 1;
+    }
+
+    searchFrom = close + 1;
+  }
+
+  return missing;
+}
+
 function findViolations(source: string): Violation[] {
   const violations: Violation[] = [];
   const withoutUrlRefs = source.replace(/url\(#[^)]*\)/g, 'url()');
@@ -93,6 +138,17 @@ describe('brand guardrails', () => {
     ];
     const offenders = files.filter((file) => pattern.test(fs.readFileSync(file, 'utf8')));
     expect(offenders.map((file) => path.relative(ROOT, file))).toEqual([]);
+  });
+
+  it('gives every local text style a font family', () => {
+    const offenders = collectUiFiles().flatMap((file) => {
+      const relative = path.relative(ROOT, file);
+      return findStylesMissingFontFamily(fs.readFileSync(file, 'utf8')).map(
+        (style) => `${relative}:${style}`,
+      );
+    });
+
+    expect(offenders).toEqual([]);
   });
 
   it('has no raw brand values in UI code', () => {

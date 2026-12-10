@@ -256,9 +256,11 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   label: {
     fontSize: 9,
     fontWeight: '500',
+    fontFamily: fonts.semibold,
   },
   labelCompact: {
     fontSize: 8.5,
+    fontFamily: fonts.semibold,
   },
   wrapperCompact: {
     left: 12,

@@ -129,6 +129,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   compactLabel: {
     fontSize: 12,
     lineHeight: 16,
+    fontFamily: fonts.semibold,
   },
   activeLabel: {
     color: colors.primaryForeground,

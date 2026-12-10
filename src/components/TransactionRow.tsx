@@ -75,6 +75,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   meta: {
     fontSize: 12,
+    fontFamily: fonts.medium,
     color: colors.mutedForeground,
   },
   amount: {
