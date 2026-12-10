@@ -1,3 +1,4 @@
+import { brand } from './brand';
 import { colors } from './colors';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -11,7 +12,7 @@ export const darkColors: ThemeColors = {
   background: '#0D1412',
   foreground: '#ECF2EF',
   card: '#151D1A',
-  primary: '#34D399',
+  primary: brand.mint,
   primaryPressed: '#2BAF85',
   primaryForeground: '#06231B',
   secondary: '#1C2C26',
@@ -19,8 +20,8 @@ export const darkColors: ThemeColors = {
   secondaryForeground: '#A8E6CF',
   muted: '#1B2521',
   mutedForeground: '#A3B0AB',
-  accent: '#2E211A',
-  accentForeground: '#F0C3A4',
+  accent: '#313422',
+  accentForeground: brand.paleYellow,
   border: '#263330',
   ring: '#34D399',
   incomeText: '#7BDFA0',

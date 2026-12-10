@@ -1,4 +1,5 @@
 import { contrastRatio } from '../../utils/contrast';
+import { brand } from '../brand';
 import { darkColors, lightColors, resolveScheme } from '../palettes';
 
 type Token = keyof typeof darkColors;
@@ -33,6 +34,22 @@ describe('light palette contrast (regression)', () => {
 
 it('dark palette has exactly the light token keys', () => {
   expect(Object.keys(darkColors).sort()).toEqual(Object.keys(lightColors).sort());
+});
+
+it('maps the light palette to brand primitives', () => {
+  expect(lightColors.primary).toBe(brand.green);
+  expect(lightColors.primaryPressed).toBe(brand.greenPressed);
+  expect(lightColors.secondary).toBe(brand.mintSurface);
+  expect(lightColors.secondaryStrong).toBe(brand.mintSurfaceStrong);
+  expect(lightColors.secondaryForeground).toBe(brand.greenDeep);
+  expect(lightColors.accent).toBe(brand.yellowSurface);
+  expect(lightColors.accentForeground).toBe(brand.yellowForeground);
+});
+
+it('maps dark accents and primary to brand values', () => {
+  expect(darkColors.primary).toBe(brand.mint);
+  expect(darkColors.accent).toBe('#313422');
+  expect(darkColors.accentForeground).toBe(brand.paleYellow);
 });
 
 describe('resolveScheme', () => {
