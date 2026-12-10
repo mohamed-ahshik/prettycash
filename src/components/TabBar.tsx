@@ -53,7 +53,12 @@ function TabItem({ label, icon, color, isFocused, compact = false, onPress }: Ta
       <Animated.View style={[styles.item, compact && styles.itemCompact, animatedStyle]}>
         <Icon name={icon} size={22} color={color} />
         <Text
-          style={[styles.label, compact && styles.labelCompact, { color, fontFamily: isFocused ? fonts.bold : fonts.medium }]}
+          style={[
+            styles.label,
+            compact && styles.labelCompact,
+            isFocused && (compact ? styles.labelCompactActive : styles.labelActive),
+            { color },
+          ]}
           numberOfLines={1}
         >
           {label}
@@ -244,23 +249,28 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     ...shadows.e2,
   },
   item: {
-    width: 48,
+    width: 50,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
   },
   itemCompact: {
-    width: 44,
+    width: 46,
   },
   label: {
-    fontSize: 9,
-    fontWeight: '500',
-    fontFamily: fonts.semibold,
+    fontSize: 8.5,
+    fontFamily: fonts.medium,
+  },
+  labelActive: {
+    fontFamily: fonts.bold,
   },
   labelCompact: {
-    fontSize: 8.5,
-    fontFamily: fonts.semibold,
+    fontSize: 8,
+    fontFamily: fonts.medium,
+  },
+  labelCompactActive: {
+    fontFamily: fonts.bold,
   },
   wrapperCompact: {
     left: 12,

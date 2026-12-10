@@ -503,7 +503,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   content: {
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 24,
     paddingBottom: 120,
   },
   pageLogo: {

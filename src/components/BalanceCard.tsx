@@ -61,7 +61,14 @@ export function BalanceCard({ total, income, expense }: BalanceCardProps) {
             </Pressable>
           </View>
           {hidden ? (
-            <Text style={[text.display, text.money, styles.balanceValue]}>{BALANCE_MASK}</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.72}
+              style={[text.display, text.money, styles.balanceValue]}
+            >
+              {BALANCE_MASK}
+            </Text>
           ) : (
             <AnimatedNumber
               value={total}

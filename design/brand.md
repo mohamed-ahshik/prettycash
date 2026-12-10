@@ -116,7 +116,9 @@ Semantic income/expense and category colours are functional. They are not replac
 | Caption | 12 / 16 | 500 | 0 | meta |
 | Overline | 11 / 14 | 700 | +0.8, uppercase | section overlines |
 
-Money uses `text.money` (`fontVariant: ['tabular-nums']`). Poppins has no `tnum` feature, so digit alignment matches the previous DM Sans behaviour.
+Money uses `text.money` (`fontVariant: ['tabular-nums']`). Poppins has no `tnum` feature, so digit alignment matches the previous DM Sans behaviour. The balance display auto-shrinks to 72% to keep 7-figure amounts on one line.
+
+Tab labels are 8.5 pt (8 pt compact) with 50/46 pt items so “Categories” fits Poppins.
 
 The kit's 22–24 pt heading / 10–12 pt body sizes are print specs; the app keeps its accessible mobile scale above.
 

@@ -5,6 +5,13 @@ import { PageLogo, type PageLogoPage } from '../PageLogo';
 
 const pages: PageLogoPage[] = ['home', 'categories', 'insights', 'profile'];
 
+const SOURCES = {
+  home: require('../../../assets/page-logos/home.png'),
+  categories: require('../../../assets/page-logos/categories.png'),
+  insights: require('../../../assets/page-logos/insights.png'),
+  profile: require('../../../assets/page-logos/profile.png'),
+};
+
 it('maps a distinct asset to each page', () => {
   const sources = pages.map((page) => {
     let renderer: TestRenderer.ReactTestRenderer;
@@ -32,5 +39,6 @@ it.each(pages)('renders the %s page logo at 36px with a 10px radius', (page) => 
   expect(style.borderRadius).toBe(10);
   expect(image.props.resizeMode).toBe('contain');
   expect(image.props.accessibilityLabel.toLowerCase()).toContain(page);
+  expect(image.props.source).toBe(SOURCES[page]);
   expect(image.props.source).toBeTruthy();
 });

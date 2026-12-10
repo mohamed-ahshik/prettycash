@@ -22,4 +22,8 @@ it('renders the brand splash with a light status bar', () => {
   expect(StyleSheet.flatten(image.props.style).width).toBe(220);
   expect(spinner.props.color).toBe(brand.white);
   expect(statusBar.props.style).toBe('light');
+  const spinnerStyle = StyleSheet.flatten(spinner.props.style);
+  expect(spinnerStyle.position).toBe('absolute');
+  expect(spinnerStyle.top).toBe('50%');
+  expect(spinnerStyle.marginTop).toBe(154);
 });
