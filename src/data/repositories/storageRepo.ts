@@ -11,10 +11,14 @@ export async function uploadReceipt(
   base64: string,
   mimeType: string,
   captureId?: string,
+  expectedOwnerId?: string,
 ): Promise<string> {
   const { data: userData } = await supabase.auth.getUser();
   const userId = userData.user?.id;
   if (!userId) throw new Error('not authenticated');
+  if (expectedOwnerId && userId !== expectedOwnerId) {
+    throw new Error('receipt owner changed');
+  }
   const filename = captureId
     ? `${captureId}.${extFromMime(mimeType)}`
     : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${extFromMime(mimeType)}`;
@@ -25,6 +29,11 @@ export async function uploadReceipt(
   });
   if (error) throw error;
   return path;
+}
+
+export async function deleteReceipt(path: string): Promise<void> {
+  const { error } = await supabase.storage.from('receipts').remove([path]);
+  if (error) throw error;
 }
 
 export async function signedUrl(path: string): Promise<string> {
