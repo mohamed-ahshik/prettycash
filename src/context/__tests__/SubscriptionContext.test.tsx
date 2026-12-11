@@ -75,8 +75,12 @@ const customerInfo = {
 };
 
 function Probe() {
-  const { isPro, isTrial, isReady, canScan } = useSubscription();
-  return <Text>{`${isPro}:${isTrial}:${isReady}:${canScan}`}</Text>;
+  const { isPro, isTrial, isReady, canScan, expirationDate, willRenew } = useSubscription();
+  return (
+    <Text>
+      {`${isPro}:${isTrial}:${isReady}:${canScan}:${expirationDate ?? 'null'}:${willRenew}`}
+    </Text>
+  );
 }
 
 function PaywallProbe() {
@@ -187,6 +191,25 @@ it('waits for the backend fallback when CustomerInfo is unavailable', async () =
   await flush();
 
   expect(text(renderer)).toContain('true:false:true:true');
+});
+
+it('falls back to the backend expiry when CustomerInfo is unavailable', async () => {
+  mockPurchases.getCustomerInfo.mockRejectedValue(new Error('offline'));
+  mockFetchEntitlement.mockResolvedValue({
+    isPro: true,
+    expiresAt: '2027-01-10T00:00:00+00:00',
+    willRenew: false,
+  });
+
+  const renderer = await render(
+    <SubscriptionProvider>
+      <Probe />
+    </SubscriptionProvider>,
+  );
+
+  expect(text(renderer)).toContain(
+    'true:false:true:true:2027-01-10T00:00:00+00:00:false',
+  );
 });
 
 it('logs out when the session ends', async () => {

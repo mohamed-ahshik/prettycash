@@ -140,8 +140,12 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     simulationOverride?.isPro ??
     (customerInfo ? state.isPro : Boolean(backendEntitlement?.isPro));
   const isTrial = simulationOverride?.isTrial ?? state.isTrial;
-  const expirationDate = simulationOverride?.expirationDate ?? state.expirationDate;
-  const willRenew = state.willRenew;
+  const useBackendState = !customerInfo && Boolean(backendEntitlement?.isPro);
+  const expirationDate =
+    simulationOverride?.expirationDate ??
+    state.expirationDate ??
+    (useBackendState ? backendEntitlement?.expiresAt ?? null : null);
+  const willRenew = useBackendState ? Boolean(backendEntitlement?.willRenew) : state.willRenew;
   const managementURL = state.managementURL ?? PLAY_STORE_SUBSCRIPTIONS_URL;
   const canScan = isPro;
 
