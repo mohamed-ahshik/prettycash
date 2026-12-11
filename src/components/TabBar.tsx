@@ -127,6 +127,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
   const captureMore = async () => {
     if (!user || sessionCaptures.length >= 10) return;
+    if (!ensureEntry()) return;
     const capture = await pickCameraCapture(user.id);
     if (!capture) return;
     setSessionCaptures((prev) => [...prev, capture]);

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
-import { isItemValid } from '../services/receiptBatch/draft';
 import type { BatchItem } from '../services/receiptBatch/types';
 import { fonts, radii, shadows, text } from '../theme';
 import type { ThemeColors } from '../theme';
@@ -21,7 +20,7 @@ export function ReceiptBatchBanner({ items, onPress }: ReceiptBatchBannerProps) 
   const { colors } = useTheme();
   if (items.length === 0) return null;
 
-  const ready = items.filter(isItemValid).length;
+  const ready = items.filter((item) => item.status === 'ready').length;
   const reading = items.filter(isReading).length;
   const failed = items.filter((item) => item.status === 'failed').length;
   const settled = ready + failed;

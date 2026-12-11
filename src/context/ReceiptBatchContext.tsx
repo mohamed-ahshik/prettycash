@@ -358,7 +358,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       for (const item of created) {
         await receiptBatchStore.saveItem(ownerId, item);
       }
-      await discardSessionCaptures(ownerId);
+      await discardSessionCaptures(ownerId).catch(() => {});
       if (!isOwner(ownerId, generation)) return;
 
       setItemsAndRef([...itemsRef.current, ...created]);
@@ -445,12 +445,14 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
         })),
         categoryId: input.categoryId || undefined,
       };
+      const missingPhoto =
+        item.error?.code === 'PHOTO_MISSING' || item.error?.code === 'PREPARE_FAILED';
       const next: BatchItem = {
         ...item,
-        status: 'ready',
+        status: missingPhoto ? 'failed' : 'ready',
         draft,
         warnings: computeWarnings(draft),
-        error: undefined,
+        error: missingPhoto ? item.error : undefined,
         jobId: undefined,
         phase: undefined,
         resumeOnPro: false,
