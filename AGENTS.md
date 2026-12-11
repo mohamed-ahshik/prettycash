@@ -14,3 +14,6 @@
 
 Read the exact versioned docs at https://docs.expo.dev/versions/v58.0.0/ before writing any code.
 
+
+# Database
+Database are expensive and can grow very big. So before we make changes, we have to make sure there are not duplicates row and are well optimized . 

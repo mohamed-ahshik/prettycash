@@ -7,7 +7,7 @@ Plans are grouped into the same numbered modules as architecture and specs.
 | # | Module | Plans |
 |---|---|---|
 | 01 | App foundation | [[2026-09-10-prettycash-main-pages]] · [[2026-09-20-dark-mode]] |
-| 02 | Authentication | [[2026-09-16-hide-login-anonymous-auth]] · [[2026-10-31-native-google-signin]] |
+| 02 | Authentication | [[2026-09-16-hide-login-anonymous-auth]] · [[2026-10-31-native-google-signin]] · [[2026-12-11-account-deletion]] |
 | 03 | Data platform | [[2026-09-13-supabase-auth-database]] · [[2026-09-16-home-insights-db-data]] |
 | 04 | Home | [[2026-09-17-home-month-picker]] · [[2026-09-18-hide-show-balance]] · [[2026-11-19-collapsible-daily-transactions]] |
 | 05 | Transactions | [[2026-09-18-editable-transactions]] · [[2026-10-24-split-add-button]] |

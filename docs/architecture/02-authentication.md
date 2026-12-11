@@ -1,6 +1,6 @@
 # 02 — Authentication and Identity
 
-Implementation status: Implemented; live provider matrix verified 2026-12-10
+Implementation status: Implemented; live provider matrix verified 2026-12-10; account deletion implemented in code 2026-12-11, live rollout pending
 
 ## Purpose
 
@@ -17,6 +17,7 @@ Own user authentication, session restoration, identity propagation, and login su
 - Keep the UI aligned with the providers that are actually enabled.
 - Keep PostHog identity synchronized with the Supabase user.
 - Remove the device push token on sign-out.
+- Own account-deletion requests, the 30-day pending state, and local sign-out after a purge.
 - Decide whether the app shows login or an anonymous session.
 
 ## Main files
@@ -28,6 +29,16 @@ Own user authentication, session restoration, identity propagation, and login su
 - `src/screens/LoginScreen.tsx` — email, Google, Facebook, and reviewer entry points.
 - `src/services/googleAuth.ts` — native Google SDK → Supabase ID-token exchange.
 - `src/lib/notifications.ts` — push-token cleanup on sign-out.
+- `src/context/DeletionContext.tsx` — deletion request state, app-wide pending gate, cancel/delete-now actions.
+- `src/components/DeletionGate.tsx` — renders the pending screen instead of the app while a request is pending.
+- `src/screens/DeletionPendingScreen.tsx` — grace-period screen with cancel, delete-now, and sign-out.
+- `src/components/DeleteAccountModal.tsx` — confirmation with type-to-confirm, linked sign-in methods, and the Play warning.
+- `src/data/repositories/deletionRepo.ts` — reads `deletion_requests`, invokes `delete-account`.
+- `supabase/functions/delete-account/` — request, cancel, and delete-now actions.
+- `supabase/functions/purge-deletion-requests/` — hourly cron purge.
+- `supabase/functions/_shared/deletion.ts` — purge order helpers (`purgeUser`, storage pagination).
+- `supabase/functions/_shared/posthog.ts` — PostHog person deletion in chunks of 1000.
+- `supabase/migrations/20261211000000_account_deletion.sql` — `deletion_requests` table, index, and RLS.
 - `src/config.ts` — `SHOW_AUTH_UI` and backend URL resolution.
 
 ## Login methods
@@ -99,12 +110,61 @@ Supabase's default linking domain automatically links identities with the same *
 
 `AuthProvider` subscribes to Supabase auth changes. When a user signs in, PostHog receives `identify(user.id, { email, name })`; on sign-out, PostHog resets. Email, display name, and Google/Facebook metadata are read from the Supabase user.
 
+## Account deletion
+
+Google Play's User Data policy requires a readily discoverable way to delete an account and its data. The in-app flow lives in Profile and grants a 30-day grace period. The external web deletion resource that Play also requires is **not built yet**; see the rollout note at the end of this section.
+
+### Flow
+
+```text
+Profile "Delete account"
+  → DeleteAccountModal (type DELETE, linked sign-in methods, Play warning)
+  → DeletionProvider.requestDeletion
+  → delete-account Edge Function { action: 'request' } (JWT verified)
+  → deletion_requests row: pending, purge_after = now + 30 days
+  → DeletionPendingScreen locks the app for the grace period
+
+during grace
+  → "Cancel deletion" → delete-account { action: 'cancel' }     → status = cancelled
+  → "Delete now"      → delete-account { action: 'delete-now' } → purge immediately
+  → deadline passed   → purge-deletion-requests (hourly Cron)   → purge
+```
+
+- `delete-account` establishes identity with `auth.getUser()` on a user-scoped client; the caller's `user.id` is never read from the request body.
+- `deletion_requests.user_id` is the primary key, so a user can never accumulate duplicate rows. Re-requesting after a cancel reuses the row with a fresh 30-day clock; repeated requests while pending return the original `purge_after` and never extend the grace period.
+- `request` deletes the caller's `push_tokens` rows, so reminders stop during grace. On `cancel`, the app re-registers the device token when `Bootstrap` remounts.
+- `DeletionGate` sits **before** `Bootstrap`, so a pending account never loads or seeds profile or category data. A query failure fails open: a network blip must not lock a user out, because the scheduled purge still runs.
+- Recurring items keep posting transactions during grace, so cancelling leaves a complete ledger rather than a gap.
+- Cancel succeeds only while the row is pending and `purge_after > now()`. After the deadline `delete-account` returns 409 and the pending screen shows "Deletion is in progress" with sign-out only.
+- A purged auth user on another device lands on login: the provider checks `auth.getUser()` and local sign-out falls back to `signOut({ scope: 'local' })`.
+
+### Purge order
+
+The hourly `purge-deletion-requests` Edge Function (`verify_jwt = false`, requires `x-cron-secret` equal to `CRON_SECRET`, up to 50 due rows per run) calls `purgeUser` from `supabase/functions/_shared/deletion.ts`:
+
+1. **PostHog persons** — the Supabase user ID plus every `receipt_jobs.id` for that user, because backend `$ai_generation` events use the job ID as their distinct ID. Chunked at 1000 IDs; missing configuration fails closed.
+2. **`receipt_jobs` rows** — the table is backend-owned with `user_id on delete set null`, so deleting the auth user first would orphan job rows and their extracted results.
+3. **Receipt storage objects** under `receipts/<user_id>/` — `storage.objects` does not cascade from `auth.users`.
+4. **The auth user** via `admin.auth.admin.deleteUser`, whose cascade removes `profiles`, `categories`, `transactions`, `transaction_items`, `recurring_items`, `recurring_occurrences`, `push_tokens`, `scan_usage`, and the `deletion_requests` row.
+
+The UID is the only key to the storage prefix and the job rows, so steps 1–3 must succeed before step 4. If PostHog, `receipt_jobs`, or storage removal fails, the function leaves the auth user in place and the next hourly run retries; the job is idempotent and an already-missing auth user counts as success. The purge never touches RevenueCat purchase records or Supabase backups; both are retained and must be disclosed in the privacy policy.
+
+### Rollout
+
+1. Apply the migration `20261211000000_account_deletion.sql` (`supabase db push` or the SQL editor).
+2. Deploy both Edge Functions: `supabase functions deploy delete-account` and `supabase functions deploy purge-deletion-requests`.
+3. Set the function secrets `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`, and `POSTHOG_API_HOST` (the API host, e.g. `https://us.posthog.com`, not the ingestion host). The personal key needs the `person:write` scope.
+4. Confirm `CRON_SECRET` is set, then create an hourly Supabase Cron job calling `purge-deletion-requests` with the `x-cron-secret` header, matching the `process-recurring` setup.
+5. Run the spec's manual integration checks against a disposable account (request, cancel, re-request, delete-now, cron purge, RLS isolation, PostHog person removal, web 430 px frame).
+6. Keep the Play submission blocked until the external web deletion page is hosted and its URL is entered in Play Console → App content → Data safety, and the privacy policy covers the grace period, RevenueCat purchase-record retention, PostHog AI-event copy retention, and backup retention.
+
 ## Known gaps
 
 - Facebook is visible in the login UI while the Supabase provider is disabled.
 - No manual link/unlink UI for Google/Apple identities.
 - Apple sign-in is not configured (iOS is out of scope).
-- Account deletion is not implemented yet; see the Android gap audit.
+- Account deletion is implemented in the app. The external web deletion resource required by Play is not built, so Play submission stays blocked on that page and the privacy-policy update.
+- The app-level pending lock does not block a device that stays open mid-session; every fresh load or foreground re-check shows the pending screen, and the purge still removes everything.
 
 ## Error handling
 
@@ -144,13 +204,16 @@ This is intentionally ignored in production builds. Anonymous sign-ins must be e
 - Auth owns identity and session; it does not own profile fields beyond the initial creation call.
 - Data RLS and profile persistence live in the data platform.
 - Push-token registration lives in the foundation bootstrap; sign-out cleanup lives here.
+- Account deletion owns the pending state and the purge. It never cancels a Google Play subscription or deletes RevenueCat purchase records, and the UI warns accordingly.
 
 ## Related documentation
 
 - [[2026-09-16-hide-login-anonymous-auth-design]]
 - [[2026-10-31-native-google-signin-design]]
+- [[2026-12-10-account-deletion-design]]
 - [[2026-09-16-hide-login-anonymous-auth]]
 - [[2026-10-31-native-google-signin]]
+- [[2026-12-11-account-deletion]]
 - Cross-module: [[2026-09-13-supabase-auth-database-design]]
 - Cross-module: [[2026-09-13-supabase-auth-database]]
 - [[architecture-index|Back to architecture index]]

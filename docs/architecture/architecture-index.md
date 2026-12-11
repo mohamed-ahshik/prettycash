@@ -25,7 +25,7 @@ This architecture describes the system from the outside in:
 | UI state | React Context + hooks | Auth, theme, currency, month, categories, transactions, pending recurring confirmations |
 | Backend data | Supabase Postgres/Auth/Storage | Users, profiles, categories, transactions, receipts, recurring schedules |
 | Receipt AI | PrettyCash backend + vision API | Receipt extraction, categorization, async analysis jobs |
-| Scheduled jobs | Supabase Edge Function + Cron | Recurring transaction processing |
+| Scheduled jobs | Supabase Edge Function + Cron | Recurring transaction processing and the account-deletion purge |
 | Push delivery | Expo Push → FCM (Android) / APNs (iOS) | Month-end confirmation notifications |
 | Analytics | PostHog | Screen tracking, identity, feature events |
 | Builds | EAS Build | Development clients, native Google Sign-In, notifications, credentials |
@@ -51,7 +51,7 @@ flowchart TB
 | # | Module | Architecture | Primary plans | Primary specs |
 |---|---|---|---|---|
 | 01 | App foundation | [[01-app-foundation]] | [[2026-09-10-prettycash-main-pages]] · [[2026-09-20-dark-mode]] | [[2026-09-10-expo-migration-design]] · [[2026-09-10-prettycash-main-pages-design]] · [[2026-09-18-premium-polish-design]] · [[2026-09-20-dark-mode-design]] |
-| 02 | Authentication and identity | [[02-authentication]] | [[2026-09-16-hide-login-anonymous-auth]] · [[2026-10-31-native-google-signin]] | [[2026-09-16-hide-login-anonymous-auth-design]] · [[2026-10-31-native-google-signin-design]] |
+| 02 | Authentication and identity | [[02-authentication]] | [[2026-09-16-hide-login-anonymous-auth]] · [[2026-10-31-native-google-signin]] · [[2026-12-11-account-deletion]] | [[2026-09-16-hide-login-anonymous-auth-design]] · [[2026-10-31-native-google-signin-design]] · [[2026-12-10-account-deletion-design]] |
 | 03 | Data platform | [[03-data-platform]] | [[2026-09-13-supabase-auth-database]] · [[2026-09-16-home-insights-db-data]] | [[2026-09-13-supabase-auth-database-design]] · [[2026-09-16-home-insights-db-data-design]] |
 | 04 | Home dashboard | [[04-home]] | [[2026-09-17-home-month-picker]] · [[2026-09-18-hide-show-balance]] | [[2026-09-17-home-month-picker-design]] · [[2026-09-18-hide-show-balance-design]] |
 | 05 | Transactions | [[05-transactions]] | [[2026-09-18-editable-transactions]] · [[2026-10-24-split-add-button]] | [[2026-09-18-editable-transactions-design]] · [[2026-10-24-split-add-button-design]] |
@@ -89,7 +89,8 @@ flowchart TB
 - Same verified email across magic link and Google resolves to one Supabase user (automatic linking); profile, data and RevenueCat follow that user ID.
 - Email OTP is a magic link: the user must click the emailed link to complete sign-in.
 - Auth state is propagated through `AuthProvider`; PostHog identity is synchronized from the Supabase user.
-- See [[02-authentication]] for the provider matrix, linking rules and known gaps.
+- Account deletion is in-app only: Profile → "Delete account" writes one `deletion_requests` row, locks the app for a 30-day grace period with cancel/delete-now, then an hourly `purge-deletion-requests` cron deletes PostHog persons, `receipt_jobs`, receipt storage, and finally the auth user (whose cascade clears the rest). The external web deletion page Play requires is still missing, so Play submission stays blocked.
+- See [[02-authentication]] for the provider matrix, linking rules, deletion purge order, rollout steps and known gaps.
 
 ### 5.3 Transaction write
 
@@ -157,4 +158,4 @@ The same number always means the same module. Obsidian wikilinks connect archite
 
 ## 8. Implementation status
 
-Implementation status: Living document. Architecture documentation is current as of 2026-12-10; update it when modules, boundaries, or data flows change.
+Implementation status: Living document. Architecture documentation is current as of 2026-12-11; update it when modules, boundaries, or data flows change.
