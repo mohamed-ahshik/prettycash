@@ -55,7 +55,7 @@ flowchart TB
 | 03 | Data platform | [[03-data-platform]] | [[2026-09-13-supabase-auth-database]] · [[2026-09-16-home-insights-db-data]] | [[2026-09-13-supabase-auth-database-design]] · [[2026-09-16-home-insights-db-data-design]] |
 | 04 | Home dashboard | [[04-home]] | [[2026-09-17-home-month-picker]] · [[2026-09-18-hide-show-balance]] | [[2026-09-17-home-month-picker-design]] · [[2026-09-18-hide-show-balance-design]] |
 | 05 | Transactions | [[05-transactions]] | [[2026-09-18-editable-transactions]] · [[2026-10-24-split-add-button]] | [[2026-09-18-editable-transactions-design]] · [[2026-10-24-split-add-button-design]] |
-| 06 | Receipts and AI | [[06-receipts-ai]] | [[2026-09-13-add-transaction-ai-receipt]] · [[2026-09-18-receipt-date-and-receipt-data]] · [[2026-10-24-auto-categorization]] · [[2026-10-24-receipt-analysis-retry]] · [[2026-10-25-analyzing-stages]] | [[2026-09-13-add-transaction-ai-receipt-design]] · [[2026-09-13-async-receipt-analysis-design]] · [[2026-09-18-receipt-date-and-receipt-data-design]] · [[2026-10-24-auto-categorization-design]] · [[2026-10-24-receipt-analysis-retry-design]] · [[2026-10-25-analyzing-stages-design]] · [[2026-12-12-batch-receipt-scanning-design]] |
+| 06 | Receipts and AI | [[06-receipts-ai]] | [[2026-09-13-add-transaction-ai-receipt]] · [[2026-09-18-receipt-date-and-receipt-data]] · [[2026-10-24-auto-categorization]] · [[2026-10-24-receipt-analysis-retry]] · [[2026-10-25-analyzing-stages]] · [[2026-12-12-batch-receipt-scanning]] | [[2026-09-13-add-transaction-ai-receipt-design]] · [[2026-09-13-async-receipt-analysis-design]] · [[2026-09-18-receipt-date-and-receipt-data-design]] · [[2026-10-24-auto-categorization-design]] · [[2026-10-24-receipt-analysis-retry-design]] · [[2026-10-25-analyzing-stages-design]] · [[2026-12-12-batch-receipt-scanning-design]] |
 | 07 | Insights | [[07-insights]] | [[2026-09-12-insights-screen]] · [[2026-09-18-insights-combined-donut]] | [[2026-09-12-insights-screen-design]] · [[2026-09-18-insights-combined-donut-design]] · [[2026-09-18-insights-long-lists-design]] |
 | 08 | Categories | [[08-categories]] | [[2026-09-12-categories-screen]] | [[2026-09-12-categories-screen-design]] |
 | 09 | Profile and recurring | [[09-profile-recurring]] | [[2026-09-12-profile-and-recurring]] · [[2026-10-31-recurring-transactions-edge-function]] | [[2026-09-12-profile-and-recurring-design]] · [[2026-10-31-recurring-transactions-edge-function-design]] |
@@ -101,11 +101,22 @@ flowchart TB
 
 ### 5.4 Receipt analysis
 
+The single-image web flow:
+
 1. The user takes or picks a receipt image.
 2. The image is uploaded/base64-encoded to the PrettyCash vision backend.
 3. The app polls or receives an async analysis result.
 4. The extracted merchant, amount, date, items, and category prefill the transaction form.
 5. Retry and idempotency protect against duplicate jobs and recovery failures.
+
+The mobile batch flow:
+
+1. The camera loops or the gallery picks 1–10 images, each resized to a 1600 px JPEG and stored locally.
+2. Scan now promotes the session files and creates one local `BatchItem` per capture.
+3. Two pipeline slots run enqueue/poll; finished drafts stay Ready locally.
+4. The Home card, Home banner, and Home tab indicator lead to the review screen (no auto-open).
+5. Confirm uploads the receipt and calls the atomic `confirm_receipt_transaction` RPC keyed by `capture_id`.
+6. Sign-out, owner change, and Discard all purge local drafts and files.
 
 ### 5.5 Recurring transactions
 
