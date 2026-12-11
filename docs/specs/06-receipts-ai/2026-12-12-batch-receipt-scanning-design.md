@@ -33,14 +33,14 @@ tags:
 ## 1. Objective
 
 Let a user scan one or many receipts in one session, leave the capture screen immediately, and review
-the results later without blocking the app or corrupting totals.
+the results later without blocking the app, losing images, or corrupting totals.
 
 The flow has four parts:
 
 1. Capture 1–10 receipts from the camera or gallery.
-2. Upload and analyze at most two receipts at a time.
+2. Send and analyze at most two receipts at a time.
 3. Keep finished analyses as local drafts until the user confirms them.
-4. Confirm, edit, retry, or discard each receipt independently.
+4. Confirm, edit, retry, or remove each receipt independently.
 
 ## 2. Decisions
 
@@ -51,22 +51,22 @@ The flow has four parts:
 | Camera | System camera loop. No `expo-camera`. |
 | Gallery | Multi-select, up to 10. Submission starts immediately. |
 | Batch size | 10 for camera and gallery. |
-| Concurrency | 2 uploads at a time. |
+| Concurrency | 2 active pipeline slots. A slot covers send + poll. |
 | Image | Resize long edge to 1600 px, JPEG quality 0.7, before storage. |
 | Capture persistence | Save each capture immediately; discard unsent captures on app close. |
 | Submitted jobs | Persist and resume after app close. |
 | Drafts | Local only, per user, no expiry. |
-| Sign-out | Delete the user’s queue and files. |
+| Sign-out | Delete the user’s queue and files; cancel in-flight work. |
 | Queue lifetime | In-app, persisted. No OS background task. |
-| Auto-open | Never. Home card, Home banner, and Home tab dot only. |
-| Completion state | Every finished analysis is Ready. No confidence gating. |
-| Warning | Amber “Check total” chip is visual only; it does not block confirm. |
-| Confirm all | Confirms every Ready receipt, including warned ones. Skips Reading and Failed. |
-| Failed actions | Retry and Edit in the row. Retake lives inside Edit. |
-| Confirm idempotency | Unique `transactions.capture_id` per user. |
-| Quota | Gate `canScan` before opening camera or gallery. |
-| Draft entry | Home card + Home-only banner + Home tab dot. |
-| Backend | No API change. One Supabase migration for `capture_id`. |
+| Auto-open | Never. Home card, Home banner, and Home tab indicator. |
+| Completion state | Every valid finished analysis is Ready. No confidence gating. |
+| Warning | Amber “Check total” chip is visual only; it does not block confirm when required fields exist. |
+| Confirm all | Confirms every valid Ready receipt, including `items_mismatch` warnings. Skips invalid, Reading, and Failed. |
+| Failed actions | Retry + Edit in the row. Retake and Remove live inside Edit. |
+| Confirm idempotency | Atomic RPC + unique `transactions.capture_id` per user. |
+| Quota | Gate on `isReady` and `canScan` before opening camera or gallery. |
+| Draft entry | Home card + Home-only banner + Home tab indicator. |
+| Backend | No Vision API change. One Supabase migration + confirm RPC. |
 
 ## 3. Terms
 
@@ -88,34 +88,42 @@ A job that finished and can be confirmed.
 **Failed**:
 A job that cannot produce a draft without retry, retake, or manual entry.
 
+**Owner**:
+The Supabase user ID that created the batch item. It never changes for that item.
+
 ## 4. Current and Target Behavior
 
 | Area | Current | Target |
 |---|---|---|
 | Camera | One image, then analyze | 1–10 images per session |
 | Gallery | One image | Multi-select, up to 10 |
-| Analysis | One blocking sheet | Two-at-a-time queue, non-blocking |
+| Analysis | One blocking sheet | Two-slot queue, non-blocking |
 | Result | Immediate transaction form | Local draft, confirm later |
-| Failure | One sheet, start over | Per-receipt Retry / Retake / Manual |
+| Failure | One sheet, start over | Per-receipt Retry / Edit / Remove |
 | Totals | Every transaction counts | Drafts are not transactions until confirmed |
 | Home | One list | “Ready to confirm” card above the list |
+
+The old single-image camera/gallery flow does **not** auto-open a form. A single receipt follows the
+same Scan now → Home card path. Manual entry still opens the form directly.
 
 ## 5. User Flows
 
 ### 5.1 Entry and quota
 
-The center add button keeps its current camera/pen split. The camera side starts a batch.
+The center add button keeps its camera/pen split. The camera side starts a batch.
 
-Before the camera or gallery opens, check `canScan` from `SubscriptionContext`.
+Before the camera or gallery opens:
 
-- `canScan = true`: continue.
-- `canScan = false`: open the paywall. Do not open the camera or picker.
-- A mid-batch 403 marks the remaining items `subscription_required`, stops the queue, and opens the
-  paywall once.
+- `!isReady`: keep the entry disabled or show “Checking subscription…”. Do not launch.
+- `isReady && canScan`: continue.
+- `isReady && !canScan`: open the paywall. Do not launch.
+
+A mid-batch `SUBSCRIPTION_REQUIRED` error stops the queue and opens the paywall once. See §9.
 
 ### 5.2 Camera
 
-Use the system camera (`ImagePicker.launchCameraAsync`). Do not add `expo-camera`.
+Use the system camera (`ImagePicker.launchCameraAsync`) with
+`preferredAssetRepresentationMode: Compatible` on iOS. Do not add `expo-camera`.
 
 ```text
 center add → camera → photo
@@ -125,12 +133,12 @@ center add → camera → photo
   → close asks “Discard N photos?” and deletes them
 ```
 
-- The capture bar is a bottom sheet. It shows the thumbnails, the count, and the two actions.
-- The maximum is 10. At 10, disable **+ Add another** and show “10 of 10”.
+- The capture bar is a bottom sheet. It shows thumbnails, count, and the two actions.
+- Maximum 10. At 10, disable **+ Add another** and show “10 of 10”.
 - Each capture is copied to the user’s session folder immediately and saved in the session store.
-  This makes thumbnails and retakes possible before submit.
-- The session is not restored after an app close. On the next launch, delete all unsent captures and
-  clear the session store. Only submitted jobs persist.
+- Backgrounding the app keeps the session. A cold start deletes unreferenced session captures; see
+  §6.4. A pending Android picker result is recovered with `getPendingResultAsync` when possible.
+- The hint copy is: **“Photos are discarded if you close the app before scanning.”**
 
 ### 5.3 Gallery
 
@@ -142,20 +150,20 @@ launchImageLibraryAsync({
   allowsMultipleSelection: true,
   selectionLimit: 10,
   quality: 1,
+  preferredAssetRepresentationMode: 'compatible',
 })
 ```
 
-Picking 1 or N images submits them immediately. There is no Scan now step. Each selected image is
-copied, resized, stored, and queued.
+Picking 1 or N images submits them immediately. There is no Scan now step. Each image is copied,
+resized, stored, and queued.
 
 ### 5.4 Capture bar
 
 - Header: “N of 10”.
-- Horizontal thumbnails; tap a thumbnail to retake it or remove it.
-- **Scan now (N)**: submit the session.
+- Horizontal thumbnails; tap to retake or remove.
+- **Scan now (N)**: promote the session files, persist the queue, then start the workers.
 - **+ Add another**: reopen the camera.
 - Close: confirm discard when N > 0.
-- The bar does not block the rest of the app; it is a sheet over the current screen.
 - No upload starts before Scan now.
 
 ### 5.5 Queue
@@ -163,116 +171,139 @@ copied, resized, stored, and queued.
 On submit, each capture becomes a `BatchItem` with status `queued`.
 
 ```text
-queued → uploading → reading → ready
-                             ↘ failed
+queued → sending → reading → ready
+                        ↘ failed
 ```
 
-- Two items upload at a time.
-- `requestId` is generated before the POST and saved. It is reused on retry.
-- The POST uses the existing `analyzeReceipt` client with `Idempotency-Key`.
-- After enqueue, save `jobId` and poll with the existing `resumeReceiptAnalysis`.
-- Every transition is written to AsyncStorage before the next step.
-- The queue runs while the app is active. It pauses on background and resumes on `AppState =
-  active`.
+- `sending` is the Vision POST. `reading` starts when `onJobId` provides the job ID.
+- Storage upload to Supabase happens only at confirm. It is not part of this state machine.
+- Two **pipeline slots** process items FIFO. A slot covers send + poll; there is no unlimited poll
+  concurrency.
+- `requestId` is generated before the POST and saved. It is reused on enqueue retry.
+- The POST uses `analyzeReceipt` with `Idempotency-Key`.
+- Persist `jobId` inside `onJobId` before the promise resolves. `analyzeReceipt` internally polls;
+  `resumeReceiptAnalysis(jobId)` is the resume path.
+- Every transition is written through the single-writer store before the next step.
 
 ### 5.6 App close and relaunch
 
-- Unsent captures: deleted on launch.
-- `queued` items: upload again with the same `requestId`.
-- `uploading` items: reset to `queued` and upload again.
-- `reading` items with a `jobId`: poll again. A job that finished while the app was closed is
-  collected.
-- `ready` and `failed` items: unchanged.
+- Unsent captures: deleted on cold start unless a queue item references them.
+- `queued`: send again with the same `requestId`.
+- `sending`: reset to `queued` and send again.
+- `reading` with a `jobId`: `resumeReceiptAnalysis(jobId)`. A job that finished while the app was
+  closed is collected.
+- `ready` and `failed`: unchanged.
+- Backgrounding pauses the workers; foregrounding resumes them.
+- A missing local file becomes `failed` with `error.code = 'PHOTO_MISSING'`; Edit and Remove remain.
 
 ### 5.7 Home card
 
 Place a **Ready to confirm** card above **Daily transactions**.
 
 ```text
-Ready to confirm            [4]
-                            Confirm all (4)
+Ready to confirm            [3]
+                            Confirm all (3)
 [avatar] FairPrice     −$34.80   [Confirm]
-         Tap to review • Food
+         Tap to review · Groceries
 [avatar] GrabFood      −$19.50   [Confirm]
-         Tap to review • Food
-[avatar] Reading receipt…
-         ▓▓▓▓▓░░░░░                     [x]
-[avatar] Couldn’t read receipt
-         Photo blurry              [Retry] [Edit]
+         Tap to review · Food
+[avatar] Ya Kun Kaya Toast
+         Check total          −$6.40
+[View all (5) · 1 reading · 1 failed]
 ```
 
-- Show up to 3 active rows. If more, add **View all (N)**.
-- `Confirm all (N)` counts Ready items only.
-- The card appears when at least one item is Reading, Ready, or Failed.
-- The card is not a modal. It does not block the list.
-- Tapping a Ready row opens Edit. The **Confirm** pill confirms directly.
-- Reading rows show a skeleton and an X that cancels the job and deletes the item.
-- Failed rows show the error and **Retry** / **Edit**.
+- The card appears for any item in `queued`, `sending`, `reading`, `ready`, or `failed`.
+- `queued`, `sending`, and `reading` render as “Reading receipt…”.
+- Show up to 3 rows. Sort **Ready > Failed > Reading/queued**. If more, add **View all (N)**.
+- Header count and **Confirm all (N)** count only **valid Ready** items.
+- `items_mismatch`, missing date (which defaults to today), and missing optional fields do not block.
+- `missing_name` or `missing_amount` show “Needs details” and are skipped by Confirm all; the row
+  opens Edit.
+- Tapping a Ready row opens Edit. **Confirm** confirms directly.
+- Failed rows show the error and **Retry** / **Edit**. Remove is inside Edit.
+- The card never shows amounts when balance visibility is hidden; use the existing mask.
 
-### 5.8 Home banner and tab dot
+### 5.8 Home banner and tab indicator
 
 - A compact banner above the tab bar on Home only.
-- While reading: “Reading 2 of 4” with a progress bar.
-- When ready: “4 receipts ready to review” with an **Action needed** chip.
-- Tapping opens the batch review.
-- The banner does not appear on other tabs.
-- A dot on the Home tab appears when the batch has active items.
+- Precedence: **Ready > Reading > Failed**.
+  - Ready: “N receipts ready to review” + **Action needed**.
+  - Reading: “Reading N receipts” + “X of Y done” + progress bar.
+  - Failed only: “N receipts need attention”.
+- The banner count `Y` is all active items; `X` is ready + failed (settled).
+- Tapping opens the review.
+- A separate badge on the Home tab is an **indicator only**, not an entry point. The current
+  focused-tab dot stays untouched. The review opens from the card or banner.
 - No auto-open.
 
 ### 5.9 Batch review
 
-A full-screen modal opened from the card, banner, or tab dot.
+A single full-screen modal opened from the card or banner.
 
 - Header: “Receipts” with the count and **Discard all**.
 - Rows use the same layout as the Home card; all items are listed.
-- **Confirm all (N)** confirms every Ready item, including warned items.
-- Individual **Confirm** confirms one item.
-- Tapping a row opens Edit.
+- **Confirm all (N)** confirms valid Ready items, including `items_mismatch` warnings.
+- Individual **Confirm** confirms one valid item.
+- Tapping a row opens Edit inside the same modal; do not nest a `BottomSheet` modal inside a
+  full-screen modal on iOS.
 - Failed rows show **Retry** / **Edit**.
 - Reading rows show progress and **Cancel**.
-- Empty state: “No receipts waiting.”
-- **Discard all** asks for confirmation and deletes every local file and record.
+- Ready and Failed rows have a **Remove** action in Edit.
+- Each row shows a receipt thumbnail. Ready/Failed use the local URI; after a confirm upload, use a
+  signed URL.
+- **Discard all** asks for confirmation and deletes every local draft and file for the user, cancels
+  in-flight work, and removes any remote object uploaded by a failed confirm.
+- Empty state: “No receipts waiting.” Close on X, Android back, or when the last item leaves.
 
 ### 5.10 Failure
 
 One failed receipt never stops the others.
 
 - Failed items keep the local image and any partial draft.
-- **Retry** re-enqueues. If the failure was an enqueue network error, reuse `requestId`. If the
-  backend job failed terminally, generate a new `requestId` and create a new job.
-- **Edit** opens the form with the partial draft. It offers **Retake photo** and manual fields.
+- **Retry** follows the error matrix in §9.
+- **Edit** opens the form with the partial draft, **Retake photo**, **Remove**, and manual fields.
 - **Retake** replaces the image, resets the job, and queues the new image.
 - Manual save uses the same `capture_id` and confirm path.
-- A 403 stops the queue and opens the paywall once.
+- `NOT_A_RECEIPT` has no Retry; only Edit/Retake.
 
 ## 6. Data Model
 
 ### 6.1 Local queue
 
 ```ts
-type BatchItemStatus = 'queued' | 'uploading' | 'reading' | 'ready' | 'failed';
+type BatchItemStatus = 'queued' | 'sending' | 'reading' | 'ready' | 'failed';
+type BatchWarning = 'items_mismatch' | 'missing_name' | 'missing_amount';
 
 interface BatchItem {
   captureId: string;
-  localUri: string;
-  mimeType: string;
+  ownerId: string;
+  localFileName: string; // relative to the user's receipt folder
+  mimeType: 'image/jpeg';
   createdAt: number;
+  updatedAt: number;
   status: BatchItemStatus;
   requestId: string;
   jobId?: string;
-  receiptPath?: string;
+  phase?: 'enqueue' | 'poll';
   draft?: ReceiptDraft;
-  raw?: unknown;
-  warning?: 'missing_fields' | 'items_mismatch';
+  receiptData?: unknown;
+  receiptPath?: string;
+  warnings?: BatchWarning[];
   error?: { code: string; message: string; retryable: boolean };
+  resumeOnPro?: boolean;
 }
 ```
 
-Storage keys:
+No `raw` blob is persisted. `draft` and `receiptData` are enough to build the transaction.
+
+### 6.2 Storage layout
+
+Per user:
 
 ```text
-@prettycash/receiptBatch/v1/<userId>          queue
-@prettycash/receiptCaptureSession/v1/<userId> capture session
+@prettycash/receiptBatch/v1/<userId>/index
+@prettycash/receiptBatch/v1/<userId>/item/<captureId>
+@prettycash/receiptCaptureSession/v1/<userId>
 ```
 
 Files:
@@ -282,11 +313,49 @@ Files:
 <documentDirectory>/receipts/<userId>/session/<captureId>.jpg
 ```
 
-On sign-out, delete both keys and the user’s folder. On launch, delete the session folder and key.
+- `localFileName` stores the relative name, never the absolute URI. Resolve it with
+  `Paths.document`.
+- Store each item under its own AsyncStorage key; the index holds `captureId`, `status`, and
+  `updatedAt`. This avoids one large JSON write and lost updates.
+- A single-writer store serializes reads and writes. Every mutation writes the item first, then the
+  index.
 
-### 6.2 Transaction idempotency
+### 6.3 Capture promotion
 
-Add a client key to transactions:
+The submit sequence is fixed:
+
+```text
+1. Move each session file to the final folder.
+2. Persist the queue item with the final relative name.
+3. Delete the session file and session record.
+```
+
+On cold start, reconcile:
+
+```text
+queue item → final file exists? keep
+           → final missing, session file exists? move it, keep
+           → both missing? mark PHOTO_MISSING
+session file not referenced by a queue item? delete
+final file not referenced by a queue item? delete
+```
+
+This prevents the launch session purge from deleting a queued image.
+
+### 6.4 Owner pin and auth changes
+
+- Every item stores `ownerId`.
+- Before every Vision request, storage upload, RPC call, or local write, assert
+  `session.user.id === item.ownerId` and the current store generation.
+- On `SIGNED_OUT` or a user change: cancel the queue and confirm loop, ignore late results, then
+  delete the old user’s keys and files. Capture the previous user ID before the session becomes null.
+- `deleteAccountNow` calls the same purge even if sign-out fails.
+- `storageRepo.uploadReceipt` must accept the expected `ownerId` and verify it against
+  `auth.getUser()` before writing.
+
+### 6.5 Transaction confirm
+
+Add a client key and an atomic RPC:
 
 ```sql
 alter table public.transactions
@@ -297,39 +366,163 @@ create unique index if not exists transactions_user_capture_key
   where capture_id is not null;
 ```
 
-`capture_id` is `text`, not `uuid`. `createId()` can fall back to a non-UUID string on native, and
-the value is an opaque client key.
+`capture_id` is `text`, not `uuid`: `createId()` can return a non-UUID fallback on native.
 
-### 6.3 Confirm
+```sql
+create or replace function public.confirm_receipt_transaction(
+  p_capture_id text,
+  p_name text,
+  p_date date,
+  p_time text,
+  p_category_id uuid,
+  p_type text,
+  p_amount numeric,
+  p_icon text,
+  p_note text,
+  p_receipt_path text,
+  p_receipt_data jsonb,
+  p_items jsonb
+) returns uuid
+language plpgsql
+security invoker
+as $$
+declare
+  v_id uuid;
+begin
+  insert into public.transactions (
+    capture_id, name, date, time, category_id, type, amount, icon, note,
+    receipt_path, receipt_data
+  ) values (
+    p_capture_id, p_name, p_date, p_time, p_category_id, p_type, p_amount,
+    p_icon, p_note, p_receipt_path, p_receipt_data
+  )
+  on conflict (user_id, capture_id) where capture_id is not null do nothing
+  returning id into v_id;
 
-```text
-1. If receiptPath is missing, upload the image with captureId (upsert).
-2. Insert the transaction with capture_id.
-3. On success: delete the local file and queue item.
-4. On 23505: the transaction already exists; treat as confirmed and delete the draft.
-5. On any other error: keep the item and show the error.
+  if v_id is null then
+    select id into v_id
+    from public.transactions
+    where user_id = auth.uid() and capture_id = p_capture_id;
+    return v_id;
+  end if;
+
+  insert into public.transaction_items (transaction_id, name, quantity, price, position)
+  select v_id, x.name, x.quantity, x.price, x.position
+  from jsonb_to_recordset(coalesce(p_items, '[]'::jsonb))
+    as x(name text, quantity numeric, price numeric, position integer);
+
+  return v_id;
+end;
+$$;
 ```
 
-Confirmation is sequential. A failure keeps that item and continues with the rest.
+- The function inserts the transaction and its items in one transaction. A crash cannot leave a
+  transaction without items.
+- The client calls this RPC through a new `confirmReceiptTransaction(input)` repository function.
+  It must **not** use the current `insertTransaction` path, which does not send `capture_id`.
+- On success or conflict, delete the draft and local file. The remote receipt object stays because
+  the transaction references it.
+- On any other error, keep the item and its `receiptPath`; retry skips a second upload.
+- If an upload succeeded but the RPC failed, the item keeps `receiptPath`; **Remove** deletes the
+  remote object.
 
-## 7. Image Pipeline
+### 6.6 Draft to transaction
 
-Add two Expo dependencies:
+A pure `draftToTransactionInput` maps the draft:
 
-- `expo-file-system` — copy, persist, and delete images.
-- `expo-image-manipulator` — resize and compress.
+- `name`: trimmed merchant; empty → invalid, force Edit.
+- `amount`: > 0; otherwise invalid, force Edit.
+- `date`: valid `draft.date`, else today.
+- `time`: `draft.time`, else the current local time.
+- `categoryId`: `selectInitialCategoryId(draft.categoryId, expenseCategories)`; a deleted category
+  falls back to Uncategorized.
+- `type`: `expense`.
+- `icon`, `note`, `items`, `receiptData`: from the draft and analysis.
+- `receiptPath`: from the confirm upload, if any.
+- After a batch confirm, set the visible month to the month of the most recent confirmed receipt,
+  matching the current single-receipt behavior.
+
+`missing_name` and `missing_amount` are invalid; `items_mismatch` is valid and only warns.
+
+A pure warning helper computes:
+
+- `missing_name`: trimmed merchant is empty.
+- `missing_amount`: amount is not greater than zero.
+- `items_mismatch`: `abs(sum(items.price) - amount) > max(0.01, 0.01 * amount)`.
+- Missing date is not a warning; it defaults to today.
+
+Display priority: missing name/amount → “Needs details”; otherwise items mismatch → “Check total”.
+
+## 7. Queue Engine
+
+New modules:
+
+- `src/context/ReceiptBatchContext.tsx` — provider, `openReview`, `enqueue`, `retry`, `remove`,
+  `confirm`.
+- `src/services/receiptBatch/store.ts` — per-user store, serialized writes, generation.
+- `src/services/receiptBatch/queue.ts` — two-slot FIFO runner, AppState pause/resume.
+- `src/services/receiptBatch/images.ts` — copy, resize, promote, delete, resolve relative paths.
+- `src/data/repositories/receiptBatchRepo.ts` — `confirmReceiptTransaction` RPC.
+
+Mount `ReceiptBatchProvider` inside `AuthProvider`, `SubscriptionProvider`, `CategoriesProvider`, and
+`TransactionsProvider`, above the navigator. It needs the session, `isReady`/`canScan`, categories,
+and `confirmReceiptTransaction`.
+
+Workers:
+
+```text
+slot 1: item → sending → reading → ready/failed
+slot 2: item → sending → reading → ready/failed
+```
+
+A slot holds its item until the job settles. At most two Vision requests and two polls are active.
+Confirm runs separately and sequentially.
+
+## 8. Image Pipeline
+
+Add:
+
+- `expo-file-system`
+- `expo-image-manipulator`
 
 For each capture:
 
-1. Copy the picker/camera asset to a temporary session file.
-2. Resize the long edge to 1600 px.
-3. Export JPEG at quality 0.7.
-4. Save to the user’s folder.
+1. Copy the picker/camera asset to a session file.
+2. Resize with `maxWidth: 1600, maxHeight: 1600`, JPEG quality 0.7.
+3. Save as `<captureId>.jpg`.
+4. Set `mimeType = 'image/jpeg'`, never the picker’s HEIC type.
 5. Delete the temporary file.
 
-At upload, read the file as base64 and call the existing `analyzeReceipt`.
+Use `preferredAssetRepresentationMode: 'compatible'` for iOS. Process images serially. A prepare
+failure marks that item failed with `PREPARE_FAILED`, Retake, and Remove; other items continue.
 
-## 8. UI and Brand
+No image is uploaded to Supabase storage before confirm. This preserves the local-only ADR and
+avoids orphaned receipt objects.
+
+## 9. Retry, Quota, and Errors
+
+`ReceiptAnalysisError` carries a `code` and a `phase`. Retry by case:
+
+| Case | Action |
+|---|---|
+| Enqueue network error | Same `requestId`, send again |
+| Poll network error or timeout with a `jobId` | `resumeReceiptAnalysis(jobId)`; no new request |
+| Terminal backend failure (`FAILED`, `INTERNAL`) | New `requestId`, new job |
+| `NOT_A_RECEIPT` | No Retry; Edit / Retake only |
+| `SUBSCRIPTION_REQUIRED` | Stop the queue; paywall; `resumeOnPro = true` |
+| Unauthorized / 401 | Stop; ask the user to sign in again; no paywall |
+| `PHOTO_MISSING` / `PREPARE_FAILED` | Retake or Remove |
+
+Paywall rules:
+
+- Gate with `isReady` and `canScan`, never `canScan` alone.
+- Match `error.code === 'SUBSCRIPTION_REQUIRED'`; do not treat every 403 as a paywall.
+- Open the paywall once with a guard.
+- After purchase or a successful entitlement refresh, requeue stopped items with the same
+  `requestId`.
+- If the user dismisses, keep an “Upgrade to continue” row that reopens the paywall.
+
+## 10. UI and Brand
 
 Use `src/theme` only. No hardcoded colors or font names.
 
@@ -340,70 +533,66 @@ Use `src/theme` only. No hardcoded colors or font names.
 | Count chip | `colors.secondary`, `colors.secondaryForeground` |
 | Confirm all | `colors.primary`, `colors.primaryForeground` |
 | Row Confirm | `colors.secondary`, `colors.secondaryForeground` |
-| Amount | `text.money`, `colors.expenseText` |
-| Reading | `colors.muted`, `colors.primary` progress, `colors.mutedForeground` cancel |
+| Amount | `text.money` + `text.bodyLg`/`fonts.semibold`, `colors.expenseText` |
+| Reading | `colors.muted`, `colors.primary` progress, `colors.mutedForeground` |
 | Failed | `colors.dangerSurface`, `colors.expenseText` |
 | Warning | `colors.accent`, `colors.accentForeground` |
 | Banner | `colors.card`, `colors.border`, `shadows.e1` |
+| Scrim | `colors.overlay` |
 
-New components:
+- Use `useCurrency` and `formatSignedAmount`; never hardcode `$`.
+- Use `useBalanceVisibility`; mask amounts when hidden, with an accessibility label.
+- New components: `ReceiptBatchCard`, `ReceiptBatchRow`, `ReceiptBatchBanner`,
+  `ReceiptBatchScreen`, `CaptureBar`, `ReceiptBatchEdit`.
+- The review and edit share one full-screen modal with internal views; do not nest modals.
+- Accessibility: buttons ≥44 px hit area, roles/labels for Confirm/Retry/Edit/Remove/Cancel, progress
+  `accessibilityRole="progressbar"`, announcements for Ready/Failed, and dark-mode acceptance.
+- The banner does not compete with the center FAB.
 
-- `ReceiptBatchCard`
-- `ReceiptBatchRow`
-- `ReceiptBatchBanner`
-- `ReceiptBatchScreen`
-- `CaptureBar`
-
-Reuse `CategoryAvatar`, `Icon`, `BottomSheet`, and `TransactionForm`.
-
-The banner label is **Reading 2 of 4**, not “Background”. The queue pauses when the app closes.
-
-## 9. Quota and Errors
-
-- `canScan` false before capture: paywall, no camera or picker.
-- 403 during the queue: stop uploads, mark remaining items `subscription_required`, open the paywall
-  once.
-- Network error: item becomes Failed with Retry.
-- Timeout: keep polling until the existing analysis timeout rules mark it Failed.
-- Rejected receipt: Failed; Retry, Edit, or Retake.
-- Confirm network error: keep the item; retry confirm.
-
-## 10. Analytics
+## 11. Analytics
 
 PostHog events, no merchant or amount:
 
 - `batch_started` — `{ source, count }`
 - `batch_item_finished` — `{ status }`
-- `batch_confirmed` — `{ count, mode: 'all' | 'single' }`
-- `batch_failed` — `{ count, reason }`
+- `batch_confirmed` — `{ count, mode }` with actual successes
+- `batch_confirm_failed` — `{ count, reason }`
+- `batch_retried` — `{ count, code }`
+- `batch_paywall` — `{ stopped }`
 - `batch_discarded` — `{ count }`
 
-## 11. Testing
+## 12. Testing
 
 Unit:
 
-- Queue store: save/load, status transitions, per-user purge, session purge.
-- `createId()` value fits `capture_id`.
-- Warning helper: missing fields, item-sum mismatch.
-- Confirm: success, 23505, network error.
-- Quota gate: `canScan` false blocks entry.
-- Image pipeline: resize target and cleanup.
+- Store: item/index writes, serialized updates, generation, per-user purge.
+- Promotion and reconciliation: move/persist/clear, kill during submit, missing files.
+- Owner pin: sign-out during send, upload, and confirm; no writes for the old owner.
+- Queue: two slots, FIFO, pause/resume, 10 items.
+- Retry matrix: enqueue network, poll network, timeout with `jobId`, terminal, `NOT_A_RECEIPT`, 401,
+  `SUBSCRIPTION_REQUIRED`.
+- Confirm RPC: success, conflict, items failure, retry, no duplicate; `capture_id` actually sent.
+- `draftToTransactionInput`: empty name, zero amount, deleted category, missing date, items mismatch.
+- Image: HEIC → JPEG, 1600 px, serial prepare, 48 MP OOM, cleanup.
+- Balance visibility and currency formatting.
 
 Component:
 
-- Home card with Ready, Reading, Failed, Warning.
-- Confirm all count excludes Failed and Reading.
-- Review screen actions.
-- Banner states.
+- Home card with Ready, Reading, Failed, Warning, Needs details; 3-row cap and sort.
+- Confirm all counts valid Ready only.
+- Banner precedence and counts.
+- Review: per-item Remove, receipt preview, empty state, close/back.
+- Dark mode and accessibility labels.
 
 Manual device:
 
 - Camera 1, 3, 10; gallery 1, 5, 10; 11th blocked.
-- Airplane mode during upload; Retry.
-- Kill app while Reading; reopen; poll resumes.
-- Kill app during confirm; reopen; no duplicate.
-- Sign out; sign in; no previous drafts.
-- Web: batch entry is hidden; single-image flow unchanged.
+- Background then resume; kill while Reading; kill during submit; kill during confirm.
+- Airplane mode; Retry; timeout resume; rejected receipt.
+- Paywall: cold start, purchase mid-batch, dismiss, 401.
+- Sign out during upload/confirm; account deletion with drafts; second user sees nothing.
+- Category deleted while Ready; cross-month receipt; hidden balances.
+- Web: batch entry hidden; single-image flow unchanged.
 
 Run:
 
@@ -413,15 +602,15 @@ npm test -- --runInBand
 npx tsc --noEmit
 ```
 
-## 12. Rollout
+## 13. Rollout
 
-1. Apply `20261212000000_add_transaction_capture_id.sql`.
+1. Apply `20261212000000_add_transaction_capture_id.sql` and the confirm RPC.
 2. Install `expo-file-system` and `expo-image-manipulator`.
-3. Build a new native binary. No `expo-updates`, so a new AAB/IPA is required.
-4. No backend deployment.
-5. Web build unchanged.
+3. Build a new native binary. No `expo-updates`.
+4. No Vision API change. The Supabase migration is a database change.
+5. Stage on internal testing before production.
 
-## 13. Non-Goals
+## 14. Non-Goals
 
 - Server-side drafts or multi-device drafts.
 - Recovering unsent captures after app close.
@@ -431,16 +620,18 @@ npx tsc --noEmit
 - A batch API endpoint.
 - PDF or multi-page receipts.
 - Automatic draft expiry.
+- Undo after Confirm all.
 
-## 14. Architecture Updates Required Before Implementation
+## 15. Architecture Updates Required Before Implementation
 
-- `docs/architecture/06-receipts-ai.md`: batch responsibilities, components, queue, failure model.
-- `docs/architecture/04-home.md`: Ready to confirm card, banner, tab dot.
-- `docs/architecture/03-data-platform.md` and `05-transactions.md`: `transactions.capture_id`.
+- `docs/architecture/06-receipts-ai.md`: batch responsibilities, modules, queue, retry, confirm RPC.
+- `docs/architecture/04-home.md`: Home card, banner, tab indicator.
+- `docs/architecture/03-data-platform.md` and `05-transactions.md`: `capture_id`, RPC.
 - `docs/architecture/architecture-index.md`: add this spec to the 06 row.
-- `docs/specs/specs-index.md`: add this spec to the 06 row.
-- `design/brand.md`: no change; use existing tokens.
+- `docs/specs/specs-index.md`: already indexed.
+- `design/brand.md`: no change; existing tokens cover the UI.
 
-## 15. Open Questions
+## 16. Open Questions
 
-None. All decisions are settled in section 2.
+None. The review identified upload timing, date/month, `subscription_required`, per-item discard,
+retry semantics, owner pinning, file promotion, and atomic confirm; all are settled above.

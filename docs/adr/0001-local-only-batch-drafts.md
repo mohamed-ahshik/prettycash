@@ -18,8 +18,11 @@ URI” pointed to the local model.
 ## Consequences
 
 - The Home card shows drafts only on the device that captured them.
-- Sign-out deletes the user’s queue and receipt files.
-- Confirm uses `transactions.capture_id` and a unique index so a retry cannot duplicate a
-  transaction.
+- Sign-out deletes the user’s queue and receipt files. Every item is pinned to its owner, and
+  in-flight work is cancelled on a user change.
+- Confirm uses an atomic `confirm_receipt_transaction` RPC and `transactions.capture_id` so a retry
+  cannot duplicate a transaction or leave it without line items.
+- Receipt images are not uploaded to Supabase storage until confirm. A discarded draft cannot leave
+  an orphaned remote object.
 - Web cannot use this model; the batch flow is mobile-only.
 - Unsent camera photos are a session, not data; an app close discards them.
