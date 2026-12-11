@@ -628,6 +628,10 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
   const discardAll = useCallback(async () => {
     const ownerId = ownerRef.current;
     if (!ownerId) return;
+    if (confirmingRef.current.size > 0) {
+      Alert.alert('Still confirming', 'Wait for the current receipt to finish, then discard.');
+      return;
+    }
     const count = itemsRef.current.length;
     generationRef.current += 1;
     runIdRef.current += 1;
