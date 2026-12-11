@@ -24,7 +24,7 @@ it('maps a distinct asset to each page', () => {
   expect(new Set(sources).size).toBe(pages.length);
 });
 
-it.each(pages)('renders the %s page logo at 36px with a 10px radius', (page) => {
+it.each(pages)('renders the %s page logo at 48px with a 12px radius', (page) => {
   let renderer: TestRenderer.ReactTestRenderer;
 
   act(() => {
@@ -34,9 +34,9 @@ it.each(pages)('renders the %s page logo at 36px with a 10px radius', (page) => 
   const image = renderer!.root.findByType(Image);
   const style = StyleSheet.flatten(image.props.style);
 
-  expect(style.width).toBe(40);
-  expect(style.height).toBe(40);
-  expect(style.borderRadius).toBe(10);
+  expect(style.width).toBe(48);
+  expect(style.height).toBe(48);
+  expect(style.borderRadius).toBe(12);
   expect(image.props.resizeMode).toBe('contain');
   expect(image.props.accessibilityLabel.toLowerCase()).toContain(page);
   expect(image.props.source).toBe(SOURCES[page]);
