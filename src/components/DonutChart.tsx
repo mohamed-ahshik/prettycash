@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { fonts, radii, shadows, text } from '../theme';
@@ -35,6 +35,14 @@ interface LegendEntry {
   percent: number;
   color: string;
   onPress?: () => void;
+}
+
+// react-native-svg 15.16 puts RN responder props on SVG DOM nodes on web when a
+// shape has onPress, logging six "Unknown event handler property" errors per
+// shape (react-native-svg issue 3088). Keep native taps; web uses
+// the center hole and legend rows for drill-down.
+function shapePress(onPress: () => void): { onPress?: () => void } {
+  return Platform.OS === 'web' ? {} : { onPress };
 }
 
 export function DonutChart({ expense, income, drill, onDrill }: DonutChartProps) {
@@ -136,7 +144,7 @@ export function DonutChart({ expense, income, drill, onDrill }: DonutChartProps)
               stroke={fullRing.color}
               strokeWidth={strokeWidth}
               fill="transparent"
-              onPress={fullRing.onPress}
+              {...shapePress(fullRing.onPress)}
             />
           ) : (
             visibleArcs.map((arc, index) => (
@@ -144,7 +152,7 @@ export function DonutChart({ expense, income, drill, onDrill }: DonutChartProps)
                 key={arc.key}
                 d={sectorPath(center, center, inner, outer, angles[index].start, angles[index].end)}
                 fill={arc.color}
-                onPress={arc.onPress}
+                {...shapePress(arc.onPress)}
               />
             ))
           )}
