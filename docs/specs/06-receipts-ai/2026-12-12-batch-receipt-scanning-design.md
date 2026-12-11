@@ -181,6 +181,10 @@ queued → sending → reading → ready
   concurrency.
 - `requestId` is generated before the POST and saved. It is reused on enqueue retry.
 - The POST uses `analyzeReceipt` with `Idempotency-Key`.
+- Auto-categorization: read the profile's `autoCategorize` and the expense categories once per batch.
+  Build the same `buildCategoryPayload` as `AddTransactionSheet` and pass `autoCategorize` and
+  `categories` to `analyzeReceipt`. On confirm, validate the draft category with
+  `selectInitialCategoryId`; a deleted category falls back to Uncategorized.
 - Persist `jobId` inside `onJobId` before the promise resolves. `analyzeReceipt` internally polls;
   `resumeReceiptAnalysis(jobId)` is the resume path.
 - Every transition is written through the single-writer store before the next step.
@@ -246,6 +250,11 @@ A single full-screen modal opened from the card or banner.
 - Individual **Confirm** confirms one valid item.
 - Tapping a row opens Edit inside the same modal; do not nest a `BottomSheet` modal inside a
   full-screen modal on iOS.
+- Edit uses a dedicated `ReceiptBatchEdit` component (BottomSheet + `TransactionForm`) that receives
+  `captureId`, `localUri`, `receiptPath`, `receiptData`, and the draft. Do **not** reuse
+  `AddTransactionSheet`'s analyze/capture path; it generates a new `captureId` and `requestId`, which
+  breaks confirm idempotency. Pass the draft date and `selectInitialCategoryId` result as initial
+  values.
 - Failed rows show **Retry** / **Edit**.
 - Reading rows show progress and **Cancel**.
 - Ready and Failed rows have a **Remove** action in Edit.
@@ -423,6 +432,8 @@ $$;
 - On success or conflict, delete the draft and local file. The remote receipt object stays because
   the transaction references it.
 - On any other error, keep the item and its `receiptPath`; retry skips a second upload.
+- Supabase errors are plain objects, not `Error` instances. Inspect `error.code`; `23505` is handled
+  inside the RPC. Map other codes to a readable message and keep the draft.
 - If an upload succeeded but the RPC failed, the item keeps `receiptPath`; **Remove** deletes the
   remote object.
 
@@ -572,6 +583,7 @@ Unit:
 - Retry matrix: enqueue network, poll network, timeout with `jobId`, terminal, `NOT_A_RECEIPT`, 401,
   `SUBSCRIPTION_REQUIRED`.
 - Confirm RPC: success, conflict, items failure, retry, no duplicate; `capture_id` actually sent.
+- `createId`: path-safe length and the same value reused across retries.
 - `draftToTransactionInput`: empty name, zero amount, deleted category, missing date, items mismatch.
 - Image: HEIC → JPEG, 1600 px, serial prepare, 48 MP OOM, cleanup.
 - Balance visibility and currency formatting.
