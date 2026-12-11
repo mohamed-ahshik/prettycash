@@ -217,3 +217,19 @@ it('re-queues an interrupted reading item with no job id', () => {
     jobId: undefined,
   });
 });
+
+it('allows a signed-out receipt to retry after sign-in', () => {
+  const signedOut = item({
+    status: 'failed',
+    phase: 'poll',
+    jobId: 'job-1',
+    error: { code: 'UNAUTHORIZED', message: 'sign in', retryable: false },
+  });
+
+  expect(prepareRetry(signedOut)).toMatchObject({
+    status: 'reading',
+    phase: 'poll',
+    jobId: 'job-1',
+    error: undefined,
+  });
+});

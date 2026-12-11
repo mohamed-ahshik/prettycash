@@ -90,7 +90,12 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
 
   const confirmReceipt = async (input: ConfirmReceiptInput) => {
     const id = await confirmReceiptTransaction(input);
-    await refreshTransactions();
+    try {
+      await refreshTransactions();
+    } catch (e) {
+      // The RPC committed; a stale local list is recoverable on the next load.
+      setError(e instanceof Error ? e.message : String(e));
+    }
     posthog?.capture('transaction_created', {
       transaction_type: input.type,
       item_count: input.items.length,

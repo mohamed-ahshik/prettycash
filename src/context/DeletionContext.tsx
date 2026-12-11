@@ -39,6 +39,7 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
   const [request, setRequest] = useState<DeletionRequest | null>(null);
   const [loading, setLoading] = useState<boolean>(() => Boolean(session));
   const loadIdRef = useRef(0);
+  const loadedForUserRef = useRef<string | null>(null);
 
   const signOutRef = useRef(signOut);
   useEffect(() => {
@@ -47,14 +48,17 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
 
   const load = useCallback(async () => {
     const loadId = ++loadIdRef.current;
+    const userId = session?.user?.id ?? null;
 
     if (!session) {
+      loadedForUserRef.current = null;
       setRequest(null);
       setLoading(false);
       return;
     }
 
-    setLoading(true);
+    // Foreground refreshes must not unmount the app behind a splash screen.
+    if (loadedForUserRef.current !== userId) setLoading(true);
 
     try {
       const { data, error } = await supabase.auth.getUser();
@@ -76,11 +80,13 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
 
       const next = await getDeletionRequest();
       if (loadId !== loadIdRef.current) return;
+      loadedForUserRef.current = userId;
       setRequest(next?.status === 'pending' ? next : null);
       setLoading(false);
     } catch (e) {
       if (loadId !== loadIdRef.current) return;
       console.warn('Failed to load deletion request', e);
+      loadedForUserRef.current = userId;
       setRequest(null);
       setLoading(false);
     }

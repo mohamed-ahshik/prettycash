@@ -55,6 +55,8 @@ it('maps a complete draft to a confirm input', () => {
     icon: 'cart',
     receiptPath: 'user-1/capture-1.jpg',
   });
+  expect(input?.date).toBe('2026-12-11');
+  expect(input?.time).toBe('10:00 AM');
   expect(input?.items).toEqual([
     { id: 'capture-1-0', name: 'Milk', quantity: undefined, price: 10 },
   ]);

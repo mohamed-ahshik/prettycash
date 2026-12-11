@@ -35,7 +35,11 @@ import {
   discardSessionCaptures,
   pickCameraImageFor,
 } from '../services/receiptBatch/picker';
-import { purgeReceiptBatchUser } from '../services/receiptBatch/purge';
+import {
+  activateReceiptBatchUser,
+  isReceiptBatchUserPurging,
+  purgeReceiptBatchUser,
+} from '../services/receiptBatch/purge';
 import {
   normalizeInterrupted,
   prepareRetry,
@@ -65,6 +69,10 @@ export interface ReceiptBatchValue {
 }
 
 const ReceiptBatchContext = createContext<ReceiptBatchValue | undefined>(undefined);
+
+// Survives provider remounts in one JS runtime. A true app restart resets it,
+// which is what makes the unsent-session purge a cold-start behavior.
+const initializedUsers = new Set<string>();
 
 const noop = async () => {};
 
@@ -121,9 +129,12 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
   const ownerRef = useRef<string | null>(null);
   const generationRef = useRef(0);
   const runningRef = useRef(false);
+  const runIdRef = useRef(0);
   const pausedRef = useRef(false);
   const mountedRef = useRef(true);
   const paywallShownRef = useRef(false);
+  const confirmingRef = useRef<Set<string>>(new Set());
+  const submittingRef = useRef(false);
   const categoriesRef = useRef(expenseCategories);
   const confirmReceiptRef = useRef(confirmReceipt);
   const openPaywallRef = useRef(openPaywall);
@@ -154,7 +165,11 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
   }, [setItemsAndRef]);
 
   const isOwner = useCallback((ownerId: string, generation: number) => {
-    return ownerRef.current === ownerId && generationRef.current === generation;
+    return (
+      !isReceiptBatchUserPurging(ownerId) &&
+      ownerRef.current === ownerId &&
+      generationRef.current === generation
+    );
   }, []);
 
   const saveForOwner = useCallback(
@@ -192,6 +207,8 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
     const queued = itemsRef.current.filter(isProcessable);
     if (queued.length === 0) return;
 
+    const runId = runIdRef.current + 1;
+    runIdRef.current = runId;
     runningRef.current = true;
     try {
       const config = await buildAnalysisConfig();
@@ -222,10 +239,14 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       // A failed save means the owner changed or storage failed; the next
       // foreground or auth pass retries from the persisted queue.
     } finally {
-      runningRef.current = false;
+      if (runIdRef.current === runId) runningRef.current = false;
     }
 
-    if (isOwner(ownerId, generation) && !pausedRef.current) {
+    if (
+      runIdRef.current === runId &&
+      isOwner(ownerId, generation) &&
+      !pausedRef.current
+    ) {
       if (itemsRef.current.some(isProcessable)) void kickQueue();
     }
   }, [buildAnalysisConfig, isOwner, saveForOwner]);
@@ -235,6 +256,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
     return () => {
       mountedRef.current = false;
       generationRef.current += 1;
+      runIdRef.current += 1;
       runningRef.current = false;
     };
   }, []);
@@ -244,6 +266,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
     generationRef.current = generation;
     const previous = ownerRef.current;
     ownerRef.current = userId;
+    runIdRef.current += 1;
     runningRef.current = false;
     pausedRef.current = false;
     paywallShownRef.current = false;
@@ -256,6 +279,8 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       return;
     }
 
+    const coldStart = !initializedUsers.has(userId);
+    activateReceiptBatchUser(userId);
     let cancelled = false;
     void (async () => {
       if (previous && previous !== userId) {
@@ -268,8 +293,11 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       const reconciled = await reconcile(userId, normalized);
       if (cancelled || generationRef.current !== generation) return;
 
-      // A cold start discards captures that were never submitted.
-      await discardSessionCaptures(userId).catch(() => {});
+      if (coldStart) {
+        // A true app restart discards captures that were never submitted.
+        await discardSessionCaptures(userId).catch(() => {});
+        initializedUsers.add(userId);
+      }
 
       for (const item of reconciled) {
         await receiptBatchStore.saveItem(userId, item);
@@ -317,53 +345,66 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
 
   const submitCaptures = useCallback(
     async (captures: SessionCapture[]) => {
-      const ownerId = ownerRef.current;
-      if (!ownerId) throw new Error('not authenticated');
-      const generation = generationRef.current;
-      const now = Date.now();
-      const created: BatchItem[] = [];
+      if (submittingRef.current) return;
+      submittingRef.current = true;
+      try {
+        const ownerId = ownerRef.current;
+        if (!ownerId) throw new Error('not authenticated');
+        const generation = generationRef.current;
+        const now = Date.now();
+        const created: BatchItem[] = [];
+        const known = new Set(itemsRef.current.map((item) => item.captureId));
+        const fresh = captures
+          .filter((capture) => !known.has(capture.captureId))
+          .slice(0, 10);
 
-      for (const capture of captures.slice(0, 10)) {
-        try {
-          const prepared = await moveToFinal(ownerId, capture.captureId);
-          created.push({
-            captureId: capture.captureId,
-            ownerId,
-            localFileName: prepared.fileName,
-            mimeType: 'image/jpeg',
-            createdAt: now,
-            updatedAt: now,
-            status: 'queued',
-            requestId: createId(),
-          });
-        } catch {
-          created.push({
-            captureId: capture.captureId,
-            ownerId,
-            localFileName: capture.fileName,
-            mimeType: 'image/jpeg',
-            createdAt: now,
-            updatedAt: now,
-            status: 'failed',
-            requestId: createId(),
-            error: {
-              code: 'PREPARE_FAILED',
-              message: 'This photo could not be prepared. Retake or remove it.',
-              retryable: false,
-            },
-          });
+        for (const capture of fresh) {
+          if (!isOwner(ownerId, generation)) return;
+          try {
+            const prepared = await moveToFinal(ownerId, capture.captureId);
+            if (!isOwner(ownerId, generation)) return;
+            created.push({
+              captureId: capture.captureId,
+              ownerId,
+              localFileName: prepared.fileName,
+              mimeType: 'image/jpeg',
+              createdAt: now,
+              updatedAt: now,
+              status: 'queued',
+              requestId: createId(),
+            });
+          } catch {
+            created.push({
+              captureId: capture.captureId,
+              ownerId,
+              localFileName: capture.fileName,
+              mimeType: 'image/jpeg',
+              createdAt: now,
+              updatedAt: now,
+              status: 'failed',
+              requestId: createId(),
+              error: {
+                code: 'PREPARE_FAILED',
+                message: 'This photo could not be prepared. Retake or remove it.',
+                retryable: false,
+              },
+            });
+          }
         }
-      }
 
-      for (const item of created) {
-        await receiptBatchStore.saveItem(ownerId, item);
-      }
-      await discardSessionCaptures(ownerId).catch(() => {});
-      if (!isOwner(ownerId, generation)) return;
+        if (!isOwner(ownerId, generation)) return;
+        for (const item of created) {
+          await receiptBatchStore.saveItem(ownerId, item);
+        }
+        await discardSessionCaptures(ownerId).catch(() => {});
+        if (!isOwner(ownerId, generation)) return;
 
-      setItemsAndRef([...itemsRef.current, ...created]);
-      posthog?.capture('batch_started', { source: 'capture', count: created.length });
-      void kickQueue();
+        setItemsAndRef([...itemsRef.current, ...created]);
+        posthog?.capture('batch_started', { source: 'capture', count: created.length });
+        void kickQueue();
+      } finally {
+        submittingRef.current = false;
+      }
     },
     [isOwner, kickQueue, setItemsAndRef],
   );
@@ -375,6 +416,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       if (!ownerId) return;
       const item = itemsRef.current.find((entry) => entry.captureId === captureId);
       if (!item) return;
+      if (!isOwner(ownerId, generation)) return;
       if (item.error?.code === 'SUBSCRIPTION_REQUIRED') {
         paywallShownRef.current = false;
         openPaywallRef.current();
@@ -399,7 +441,9 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       if (!item) return;
       const capture = await pickCameraImageFor(ownerId, captureId);
       if (!capture) return;
+      if (!isOwner(ownerId, generation)) return;
       const prepared = await moveToFinal(ownerId, captureId);
+      if (!isOwner(ownerId, generation)) return;
       if (item.receiptPath) await deleteReceipt(item.receiptPath).catch(() => {});
       const next: BatchItem = {
         ...item,
@@ -432,6 +476,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       if (!ownerId) return;
       const item = itemsRef.current.find((entry) => entry.captureId === captureId);
       if (!item) return;
+      if (!isOwner(ownerId, generation)) return;
       const draft: ReceiptDraft = {
         merchant: input.name,
         amount: input.amount,
@@ -471,6 +516,9 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       if (!ownerId) return;
       const item = itemsRef.current.find((entry) => entry.captureId === captureId);
       if (!item) return;
+      if (confirmingRef.current.has(captureId)) {
+        throw new Error('This receipt is still being confirmed.');
+      }
       removeItem(captureId);
       await deleteFile(ownerId, item.localFileName);
       if (item.receiptPath) await deleteReceipt(item.receiptPath).catch(() => {});
@@ -486,37 +534,49 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       if (!ownerId) throw new Error('not authenticated');
       const existing = itemsRef.current.find((entry) => entry.captureId === captureId);
       if (!existing || !isItemValid(existing)) throw new Error('This receipt needs details first.');
+      if (confirmingRef.current.has(captureId)) {
+        throw new Error('This receipt is already confirming.');
+      }
 
-      let current = existing;
-      if (!current.receiptPath) {
-        const image = await readImageBase64(ownerId, current.localFileName);
-        if (!isOwner(ownerId, generation)) throw new OwnerMismatchError(ownerId, 'changed');
-        const path = await uploadReceipt(
-          image.base64,
-          current.mimeType,
-          current.captureId,
-          ownerId,
+      confirmingRef.current.add(captureId);
+      try {
+        let current = existing;
+        if (!current.receiptPath) {
+          const image = await readImageBase64(ownerId, current.localFileName);
+          if (!isOwner(ownerId, generation)) throw new OwnerMismatchError(ownerId, 'changed');
+          const path = await uploadReceipt(
+            image.base64,
+            current.mimeType,
+            current.captureId,
+            ownerId,
+          );
+          if (!isOwner(ownerId, generation)) throw new OwnerMismatchError(ownerId, 'changed');
+          current = { ...current, receiptPath: path, updatedAt: Date.now() };
+          await saveForOwner(current, generation);
+        }
+
+        const input = draftToTransactionInput(
+          current,
+          categoriesRef.current,
+          current.receiptPath,
         );
+        if (!input) throw new Error('This receipt needs details first.');
         if (!isOwner(ownerId, generation)) throw new OwnerMismatchError(ownerId, 'changed');
-        current = { ...current, receiptPath: path, updatedAt: Date.now() };
-        await saveForOwner(current, generation);
-      }
+        if (!itemsRef.current.some((entry) => entry.captureId === captureId)) {
+          throw new Error('This receipt was removed.');
+        }
 
-      const input = draftToTransactionInput(
-        current,
-        categoriesRef.current,
-        current.receiptPath,
-      );
-      if (!input) throw new Error('This receipt needs details first.');
-
-      await confirmReceiptRef.current(input);
-      if (isOwner(ownerId, generation)) {
-        await deleteFile(ownerId, current.localFileName);
-        await receiptBatchStore.removeItem(ownerId, current.captureId);
-        removeItem(current.captureId);
+        await confirmReceiptRef.current(input);
+        if (isOwner(ownerId, generation)) {
+          await deleteFile(ownerId, current.localFileName);
+          await receiptBatchStore.removeItem(ownerId, current.captureId);
+          removeItem(current.captureId);
+        }
+        posthog?.capture('batch_confirmed', { count: 1, mode: 'single' });
+        return current.captureId;
+      } finally {
+        confirmingRef.current.delete(captureId);
       }
-      posthog?.capture('batch_confirmed', { count: 1, mode: 'single' });
-      return current.captureId;
     },
     [isOwner, removeItem, saveForOwner],
   );
@@ -570,6 +630,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
     if (!ownerId) return;
     const count = itemsRef.current.length;
     generationRef.current += 1;
+    runIdRef.current += 1;
     runningRef.current = false;
     await purgeReceiptBatchUser(ownerId);
     setItemsAndRef([]);

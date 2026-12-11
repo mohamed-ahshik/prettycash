@@ -74,7 +74,7 @@ function mapFailure(
     deps.onUnauthorized?.();
     return failedStatus(
       item,
-      { code: 'UNAUTHORIZED', message, retryable: false },
+      { code: 'UNAUTHORIZED', message, retryable: true },
       { phase, jobId, resumeOnPro: false },
     );
   }
@@ -191,8 +191,7 @@ export function prepareRetry(item: BatchItem): BatchItem {
   if (
     code === 'NOT_A_RECEIPT' ||
     code === 'PHOTO_MISSING' ||
-    code === 'PREPARE_FAILED' ||
-    code === 'UNAUTHORIZED'
+    code === 'PREPARE_FAILED'
   ) {
     throw new Error(`${code} is not retryable`);
   }
@@ -200,7 +199,7 @@ export function prepareRetry(item: BatchItem): BatchItem {
   const terminal = code === 'FAILED' || code === 'INTERNAL';
   const resumePoll =
     Boolean(item.jobId) &&
-    (code === 'NETWORK' || code === 'TIMEOUT') &&
+    (code === 'NETWORK' || code === 'TIMEOUT' || code === 'UNAUTHORIZED') &&
     item.phase === 'poll';
 
   return touch(item, {

@@ -67,14 +67,34 @@ export class ReceiptBatchStore {
   load(userId: string): Promise<BatchItem[]> {
     return this.enqueue(async () => {
       const captureIds = await this.readIndex(userId);
-      if (captureIds.length === 0) return [];
-
-      const pairs = await AsyncStorage.multiGet(
-        captureIds.map((captureId) => itemKey(userId, captureId)),
+      const itemPrefix = `${BATCH_PREFIX}/${userId}/item/`;
+      const allKeys = await AsyncStorage.getAllKeys();
+      const orphanKeys = allKeys.filter(
+        (key) => key.startsWith(itemPrefix) && !captureIds.includes(key.slice(itemPrefix.length)),
       );
-      return pairs
+      const keys = [
+        ...captureIds.map((captureId) => itemKey(userId, captureId)),
+        ...orphanKeys,
+      ];
+      if (keys.length === 0) return [];
+
+      const pairs = await AsyncStorage.multiGet(keys);
+      const items = pairs
         .map(([, value]) => parse<BatchItem>(value))
-        .filter((value): value is BatchItem => value !== null);
+        .filter((value): value is BatchItem => value !== null && value.ownerId === userId);
+
+      if (orphanKeys.length > 0) {
+        const known = new Set(captureIds);
+        const rebuilt = [...captureIds];
+        for (const item of items) {
+          if (!known.has(item.captureId)) {
+            rebuilt.push(item.captureId);
+            known.add(item.captureId);
+          }
+        }
+        await this.writeIndex(userId, rebuilt);
+      }
+      return items;
     });
   }
 

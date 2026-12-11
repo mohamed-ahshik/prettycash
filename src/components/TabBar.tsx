@@ -128,10 +128,14 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const captureMore = async () => {
     if (!user || sessionCaptures.length >= 10) return;
     if (!ensureEntry()) return;
-    const capture = await pickCameraCapture(user.id);
-    if (!capture) return;
-    setSessionCaptures((prev) => [...prev, capture]);
-    setCaptureBarVisible(true);
+    try {
+      const capture = await pickCameraCapture(user.id);
+      if (!capture) return;
+      setSessionCaptures((prev) => [...prev, capture]);
+      setCaptureBarVisible(true);
+    } catch {
+      Alert.alert('Could not open the camera', 'Try again, or choose a photo from the gallery.');
+    }
   };
 
   const scan = async () => {
@@ -160,7 +164,13 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       return;
     }
     if (!user) return;
-    const captures = await pickGalleryCaptures(user.id, 10 - sessionCaptures.length);
+    let captures: SessionCapture[] = [];
+    try {
+      captures = await pickGalleryCaptures(user.id, 10 - sessionCaptures.length);
+    } catch {
+      Alert.alert('Could not open the gallery', 'Try again.');
+      return;
+    }
     if (captures.length === 0) return;
     const next = [...sessionCaptures, ...captures];
     setSubmittingCaptures(true);
@@ -273,7 +283,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     <View style={[styles.wrapper, compact && styles.wrapperCompact, { bottom: insets.bottom + 20 }]}>
       {activeRoute.name === 'Home' && batch.activeCount > 0 ? (
         <View style={styles.banner} pointerEvents="box-none">
-          <ReceiptBatchBanner items={batch.items} onPress={batch.openReview} />
+          <ReceiptBatchBanner items={batch.items} onPress={() => batch.openReview()} />
         </View>
       ) : null}
       {trialEnd ? (

@@ -56,7 +56,14 @@ export function ReceiptBatchEdit({
         text: 'Remove',
         style: 'destructive',
         onPress: () => {
-          void onRemove();
+          void (async () => {
+            setError(null);
+            try {
+              await onRemove();
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'Could not remove this receipt.');
+            }
+          })();
         },
       },
     ]);
@@ -94,7 +101,14 @@ export function ReceiptBatchEdit({
         )}
         <Pressable
           onPress={() => {
-            void onRetake();
+            void (async () => {
+              setError(null);
+              try {
+                await onRetake();
+              } catch (e) {
+                setError(e instanceof Error ? e.message : 'Could not retake this receipt.');
+              }
+            })();
           }}
           accessibilityRole="button"
           accessibilityLabel="Retake photo"
@@ -121,6 +135,7 @@ export function ReceiptBatchEdit({
           title={item.draft?.merchant?.trim() || 'Receipt details'}
           submitLabel={busy ? 'Saving…' : 'Save & ready'}
           error={error ?? undefined}
+          lockType
           onSubmit={(input) => {
             void handleSave(input);
           }}

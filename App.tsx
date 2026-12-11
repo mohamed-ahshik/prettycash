@@ -174,7 +174,7 @@ function Bootstrap({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [user, attempt, setCurrency, setPreference]);
+  }, [user?.id, attempt, setCurrency, setPreference]);
 
   useEffect(() => {
     if (!user || !ready) return;

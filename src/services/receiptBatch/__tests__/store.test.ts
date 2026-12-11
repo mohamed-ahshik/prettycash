@@ -75,3 +75,18 @@ it('round-trips the capture session and clears it', async () => {
 it('rejects an item owned by another user', () => {
   expect(() => assertOwner(item('c1', 'user-2'), 'user-1')).toThrow(OwnerMismatchError);
 });
+
+it('recovers an item written before its index entry', async () => {
+  const store = new ReceiptBatchStore();
+  await AsyncStorage.setItem(
+    '@prettycash/receiptBatch/v1/user-1/item/c1',
+    JSON.stringify(item('c1')),
+  );
+
+  expect((await store.load('user-1')).map((entry) => entry.captureId)).toEqual(['c1']);
+  expect(
+    JSON.parse(
+      (await AsyncStorage.getItem('@prettycash/receiptBatch/v1/user-1/index')) ?? '{}',
+    ).captureIds,
+  ).toEqual(['c1']);
+});
