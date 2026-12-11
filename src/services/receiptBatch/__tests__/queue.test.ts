@@ -190,3 +190,21 @@ it('runs at most two receipts at once', async () => {
   expect(analyze).toHaveBeenCalledTimes(3);
   expect(maxActive).toBe(2);
 });
+
+it('drops a late result after the owner changes', async () => {
+  let owner = true;
+  const save = jest.fn().mockResolvedValue(undefined);
+  const analyze = jest.fn().mockImplementation(async () => {
+    owner = false;
+    return { draft, raw: {} };
+  });
+
+  const result = await processBatchItem(
+    item(),
+    deps({ analyze, save, isOwner: () => owner }),
+    { autoCategorize: false, categories: [] },
+  );
+
+  expect(result.status).toBe('queued');
+  expect(save.mock.calls.map(([entry]) => entry.status)).toEqual(['sending']);
+});

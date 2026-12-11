@@ -84,6 +84,15 @@ export async function deleteFile(userId: string, fileName: string): Promise<void
   }
 }
 
+export function clearUserFiles(userId: string): void {
+  try {
+    const directory = userDirectory(userId);
+    if (directory.exists) directory.delete();
+  } catch {
+    // A missing or partially deleted directory is already purged.
+  }
+}
+
 export async function readImageBase64(
   userId: string,
   fileName: string,

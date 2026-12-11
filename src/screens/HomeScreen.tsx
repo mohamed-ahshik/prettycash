@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BalanceCard } from '../components/BalanceCard';
 import { DailyTransactionList } from '../components/DailyTransactionList';
@@ -7,7 +7,9 @@ import { EditTransactionSheet } from '../components/EditTransactionSheet';
 import { EmptyState } from '../components/EmptyState';
 import { MonthPicker } from '../components/MonthPicker';
 import { MonthYearPickerModal } from '../components/MonthYearPickerModal';
+import { ReceiptBatchCard } from '../components/ReceiptBatchCard';
 import { useMonth } from '../context/MonthContext';
+import { useReceiptBatch } from '../context/ReceiptBatchContext';
 import { useTransactions } from '../context/TransactionsContext';
 import { useThemedStyles } from '../context/ThemeContext';
 import { PageLogo } from '../components/PageLogo';
@@ -21,6 +23,7 @@ import { groupTransactionsByDay } from '../utils/groupTransactions';
 export function HomeScreen() {
   const styles = useThemedStyles(makeStyles);
   const { transactions } = useTransactions();
+  const batch = useReceiptBatch();
   const { month, year, setMonth } = useMonth();
   const [pickerVisible, setPickerVisible] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -46,6 +49,28 @@ export function HomeScreen() {
         />
 
         <BalanceCard total={balance} income={totals.income} expense={totals.expense} />
+
+        <ReceiptBatchCard
+          items={batch.items}
+          onConfirm={(captureId) => {
+            void batch.confirm(captureId).catch((error) => {
+              Alert.alert(
+                'Could not confirm',
+                error instanceof Error ? error.message : 'Try again.',
+              );
+            });
+          }}
+          onConfirmAll={() => {
+            void batch.confirmAll();
+          }}
+          onEdit={(captureId) => batch.openReview(captureId)}
+          onRetry={(captureId) => {
+            void batch.retry(captureId).catch((error) => {
+              Alert.alert('Could not retry', error instanceof Error ? error.message : 'Try again.');
+            });
+          }}
+          onViewAll={() => batch.openReview()}
+        />
 
         <View style={styles.sectionHeader}>
           <Text style={[text.overline, styles.sectionTitle]}>Daily transactions</Text>

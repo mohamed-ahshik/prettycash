@@ -15,6 +15,7 @@ import {
   requestDeletion as requestDeletionRequest,
 } from '../data/repositories/deletionRepo';
 import { posthog } from '../lib/posthog';
+import { purgeReceiptBatchUser } from '../services/receiptBatch/purge';
 import { supabase } from '../lib/supabase';
 import { DeletionRequest } from '../types/deletion';
 import { useAuth } from './AuthContext';
@@ -123,10 +124,12 @@ export function DeletionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const deleteAccountNow = useCallback(async () => {
+    const userId = session?.user?.id;
     await deleteAccountNowRequest();
+    if (userId) await purgeReceiptBatchUser(userId).catch(() => {});
     posthog?.capture('account_deleted');
     await signOutRef.current();
-  }, []);
+  }, [session?.user?.id]);
 
   const value = useMemo<DeletionContextValue>(
     () => ({ loading, request, requestDeletion, cancelDeletion, deleteAccountNow }),

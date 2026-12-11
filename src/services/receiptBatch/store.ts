@@ -126,3 +126,5 @@ export class ReceiptBatchStore {
     return this.enqueue(() => AsyncStorage.removeItem(sessionKey(userId)));
   }
 }
+
+export const receiptBatchStore = new ReceiptBatchStore();
