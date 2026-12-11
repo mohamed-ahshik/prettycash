@@ -97,7 +97,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: 0,
   },
   sectionHeader: {
-    marginTop: 28,
+    marginTop: 16,
   },
   sectionTitle: {
     color: colors.mutedForeground,
