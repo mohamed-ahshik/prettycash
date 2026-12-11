@@ -11,7 +11,7 @@ Specs are grouped into the same numbered modules as architecture and plans.
 | 03 | Data platform | [[2026-09-13-supabase-auth-database-design]] · [[2026-09-16-home-insights-db-data-design]] |
 | 04 | Home | [[2026-09-17-home-month-picker-design]] · [[2026-09-18-hide-show-balance-design]] · [[2026-11-19-collapsible-daily-transactions-design]] |
 | 05 | Transactions | [[2026-09-18-editable-transactions-design]] · [[2026-10-24-split-add-button-design]] |
-| 06 | Receipts and AI | [[2026-09-13-add-transaction-ai-receipt-design]] · [[2026-09-13-async-receipt-analysis-design]] · [[2026-09-18-receipt-date-and-receipt-data-design]] · [[2026-10-24-auto-categorization-design]] · [[2026-10-24-receipt-analysis-retry-design]] · [[2026-10-25-analyzing-stages-design]] |
+| 06 | Receipts and AI | [[2026-09-13-add-transaction-ai-receipt-design]] · [[2026-09-13-async-receipt-analysis-design]] · [[2026-09-18-receipt-date-and-receipt-data-design]] · [[2026-10-24-auto-categorization-design]] · [[2026-10-24-receipt-analysis-retry-design]] · [[2026-10-25-analyzing-stages-design]] · [[2026-12-12-batch-receipt-scanning-design]] |
 | 07 | Insights | [[2026-09-12-insights-screen-design]] · [[2026-09-18-insights-combined-donut-design]] · [[2026-09-18-insights-long-lists-design]] |
 | 08 | Categories | [[2026-09-12-categories-screen-design]] |
 | 09 | Profile and recurring | [[2026-09-12-profile-and-recurring-design]] · [[2026-10-31-recurring-transactions-edge-function-design]] |

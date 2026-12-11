@@ -75,6 +75,7 @@ Transactions can retain:
 - [[2026-10-24-auto-categorization-design]]
 - [[2026-10-24-receipt-analysis-retry-design]]
 - [[2026-10-25-analyzing-stages-design]]
+- [[2026-12-12-batch-receipt-scanning-design]] (proposed)
 - [[2026-09-13-add-transaction-ai-receipt]]
 - [[2026-09-18-receipt-date-and-receipt-data]]
 - [[2026-10-24-auto-categorization]]
