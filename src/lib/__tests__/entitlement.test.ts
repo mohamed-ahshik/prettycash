@@ -1,5 +1,5 @@
 import type { CustomerInfo } from 'react-native-purchases';
-import { entitlementState, formatTrialEnd } from '../entitlement';
+import { entitlementState, formatEntitlementEnd, formatTrialEnd } from '../entitlement';
 
 const ENTITLEMENT_ID = 'prettycash_pro';
 const MANAGEMENT_URL =
@@ -85,5 +85,21 @@ describe('formatTrialEnd', () => {
 
   it('returns null for an invalid expiration date', () => {
     expect(formatTrialEnd('not-a-date', 'en-US')).toBeNull();
+  });
+});
+
+describe('formatEntitlementEnd', () => {
+  it('formats an ISO expiration date with the year', () => {
+    expect(formatEntitlementEnd('2027-01-10T12:00:00', 'en-US')).toBe(
+      'Jan 10, 2027',
+    );
+  });
+
+  it('returns null for a null expiration date', () => {
+    expect(formatEntitlementEnd(null)).toBeNull();
+  });
+
+  it('returns null for an invalid expiration date', () => {
+    expect(formatEntitlementEnd('not-a-date', 'en-US')).toBeNull();
   });
 });

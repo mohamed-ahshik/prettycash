@@ -51,3 +51,19 @@ export function formatTrialEnd(
 
   return date.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 }
+
+export function formatEntitlementEnd(
+  expirationDate: string | null,
+  locale?: string,
+): string | null {
+  if (!expirationDate) return null;
+
+  const date = new Date(expirationDate);
+  if (Number.isNaN(date.getTime())) return null;
+
+  return date.toLocaleDateString(locale, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
