@@ -161,7 +161,7 @@ Every tab header uses its page-specific logo. No text title.
 | Insights | `assets/page-logos/insights.png` |
 | Profile | `assets/page-logos/profile.png` |
 
-- `PageLogo` renders **40 × 40** with `borderRadius: 10`, `resizeMode="contain"`, directly on the background — no tile.
+- `PageLogo` renders **48 × 48** with `borderRadius: 12`, `resizeMode="contain"`, directly on the background — no tile.
 - Assets are 160 × 160 transparent (4×) with consistent clear space, so all four align.
 - Home and Insights put the date to the right; Categories keeps the Add button; Profile uses the logo alone.
 - One fixed 40 px header slot on every page.

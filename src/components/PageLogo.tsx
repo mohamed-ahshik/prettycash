@@ -16,13 +16,13 @@ interface PageLogoProps {
   style?: StyleProp<ImageStyle>;
 }
 
-export function PageLogo({ page, size = 40, style }: PageLogoProps) {
+export function PageLogo({ page, size = 48, style }: PageLogoProps) {
   const label = page.charAt(0).toUpperCase() + page.slice(1);
 
   return (
     <Image
       source={SOURCES[page]}
-      style={[{ width: size, height: size, borderRadius: 10 }, style]}
+      style={[{ width: size, height: size, borderRadius: 12 }, style]}
       resizeMode="contain"
       accessible
       accessibilityLabel={`${label} page logo`}
