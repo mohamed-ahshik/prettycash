@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase';
 
 export interface BackendEntitlement {
   isPro: boolean;
+  expiresAt?: string | null;
+  willRenew?: boolean;
 }
 
 export async function fetchEntitlement(): Promise<BackendEntitlement> {
