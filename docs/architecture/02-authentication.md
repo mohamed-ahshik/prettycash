@@ -1,6 +1,6 @@
 # 02 — Authentication and Identity
 
-Implementation status: Implemented; live provider matrix verified 2026-12-10; account deletion implemented in code 2026-12-11, live rollout pending
+Implementation status: Implemented; live provider matrix verified 2026-12-10; account deletion live 2026-12-12 — migration, Edge Functions, PostHog secrets, and hourly purge cron deployed, request/cancel/delete-now verified end-to-end; app build and external web deletion page pending
 
 ## Purpose
 

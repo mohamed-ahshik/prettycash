@@ -1,6 +1,6 @@
 # Account Deletion with a 30-Day Grace Period
 
-Implementation status: Implemented in code 2026-12-11. Live rollout and manual integration checks are pending.
+Implementation status: Implemented and live 2026-12-12. Migration, Edge Functions, PostHog secrets, and hourly purge cron deployed; request/cancel/delete-now verified end-to-end on a disposable account. App build and external web deletion page pending.
 
 ## 1. Intent
 
