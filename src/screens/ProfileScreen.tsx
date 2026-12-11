@@ -16,7 +16,7 @@ import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { PageLogo } from '../components/PageLogo';
 import { getProfile, upsertProfile } from '../data/repositories/profileRepo';
 import { deleteRecurring, insertRecurring, listRecurring, setRecurringActive } from '../data/repositories/recurringRepo';
-import { formatTrialEnd } from '../lib/entitlement';
+import { formatEntitlementEnd, formatTrialEnd } from '../lib/entitlement';
 import { hapticSelection, setHapticsEnabled } from '../lib/haptics';
 import { posthog } from '../lib/posthog';
 import { brand, fonts, radii, shadows, text } from '../theme';
@@ -40,6 +40,7 @@ export function ProfileScreen() {
     isReady,
     isTrial,
     expirationDate,
+    willRenew,
     managementURL,
     openPaywall,
     restorePurchases,
@@ -199,11 +200,16 @@ export function ProfileScreen() {
 
   const activeCount = recurringItems.filter((it) => it.active).length;
   const trialEnd = isTrial ? formatTrialEnd(expirationDate) : null;
+  const subscriptionEnd = isPro && !isTrial ? formatEntitlementEnd(expirationDate) : null;
   const proSubtitle = isTrial
     ? trialEnd
       ? `Trial active, ends ${trialEnd}`
       : 'Trial active'
-    : 'Unlimited AI receipt scans';
+    : subscriptionEnd
+      ? willRenew
+        ? `Renews ${subscriptionEnd}`
+        : `Expires ${subscriptionEnd}`
+      : 'Unlimited AI receipt scans';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
