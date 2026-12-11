@@ -126,7 +126,7 @@ export function BalanceCard({ total, income, expense }: BalanceCardProps) {
 
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   stack: {
-    marginTop: 24,
+    marginTop: 12,
   },
   card: {
     borderRadius: radii.lg,
@@ -134,12 +134,12 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     paddingHorizontal: 20,
-    paddingVertical: 8,
+    paddingVertical: 6,
     overflow: 'hidden',
     ...shadows.e1,
   },
   topRow: {
-    marginBottom: 8,
+    marginBottom: 4,
   },
   balanceLabelRow: {
     flexDirection: 'row',
@@ -159,7 +159,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     gap: 12,
     borderRadius: radii.md,
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingVertical: 6,
     backgroundColor: colors.muted,
   },
   splitItem: {
