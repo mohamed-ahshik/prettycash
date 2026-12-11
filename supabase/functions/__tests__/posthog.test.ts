@@ -63,3 +63,35 @@ it('throws when configuration is missing', async () => {
     }),
   ).rejects.toThrow('PostHog deletion is not configured');
 });
+
+it('trims whitespace around the key, project id, and host', async () => {
+  const fetcher = jest.fn().mockResolvedValue(
+    response({ persons_found: 0, persons_queued_for_deletion: 0, deletion_errors: [] }),
+  );
+
+  await deletePostHogPersons(['u1'], {
+    apiKey: ' phx_test ',
+    projectId: ' 123 ',
+    apiHost: ' https://us.posthog.com/ ',
+    fetcher: fetcher as unknown as typeof fetch,
+  });
+
+  expect(fetcher.mock.calls[0][0]).toBe(
+    'https://us.posthog.com/api/projects/123/persons/bulk_delete/',
+  );
+  expect(fetcher.mock.calls[0][1].headers.Authorization).toBe('Bearer phx_test');
+});
+
+it('rejects a project API key instead of making a doomed request', async () => {
+  const fetcher = jest.fn();
+
+  await expect(
+    deletePostHogPersons(['u1'], {
+      apiKey: 'phc_project_key',
+      projectId: '123',
+      fetcher: fetcher as unknown as typeof fetch,
+    }),
+  ).rejects.toThrow('personal API key');
+
+  expect(fetcher).not.toHaveBeenCalled();
+});

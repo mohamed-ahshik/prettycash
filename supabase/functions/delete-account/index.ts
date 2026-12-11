@@ -100,7 +100,7 @@ Deno.serve(async (request) => {
           .eq('user_id', user.id)
           .eq('status', 'pending')
           .gt('purge_after', now)
-          .select('id');
+          .select('user_id');
 
         if (updateError) throw updateError;
 
@@ -110,7 +110,7 @@ Deno.serve(async (request) => {
 
         const { data: pending, error: pendingError } = await admin
           .from('deletion_requests')
-          .select('id')
+          .select('user_id')
           .eq('user_id', user.id)
           .eq('status', 'pending')
           .maybeSingle();

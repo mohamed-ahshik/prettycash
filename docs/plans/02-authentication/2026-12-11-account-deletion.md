@@ -1,6 +1,6 @@
 # Account Deletion with a 30-Day Grace Period — Implementation Plan
 
-Implementation status: Implemented in code 2026-12-11. Live rollout is pending.
+Implementation status: Implemented and live 2026-12-12. Backend rollout complete and verified; app build and external web deletion page pending.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
