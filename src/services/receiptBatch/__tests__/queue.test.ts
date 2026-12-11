@@ -1,5 +1,6 @@
 import { ReceiptAnalysisError } from '../../receiptAnalysis';
 import {
+  normalizeInterrupted,
   prepareRetry,
   processBatchItem,
   runBatchQueue,
@@ -207,4 +208,12 @@ it('drops a late result after the owner changes', async () => {
 
   expect(result.status).toBe('queued');
   expect(save.mock.calls.map(([entry]) => entry.status)).toEqual(['sending']);
+});
+
+it('re-queues an interrupted reading item with no job id', () => {
+  expect(normalizeInterrupted(item({ status: 'reading' }))).toMatchObject({
+    status: 'queued',
+    phase: 'enqueue',
+    jobId: undefined,
+  });
 });

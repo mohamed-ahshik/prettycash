@@ -251,10 +251,13 @@ export async function runBatchQueue(
 }
 
 export function normalizeInterrupted(item: BatchItem): BatchItem {
-  if (item.status !== 'sending') return item;
+  if (item.status !== 'sending' && !(item.status === 'reading' && !item.jobId)) {
+    return item;
+  }
   return touch(item, {
     status: 'queued' as BatchItemStatus,
     phase: 'enqueue',
+    jobId: undefined,
     error: undefined,
   });
 }
