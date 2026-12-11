@@ -43,3 +43,4 @@ export * from './category';
 export * from './deletion';
 export * from './insights';
 export * from './profile';
+export * from './receiptBatch';
