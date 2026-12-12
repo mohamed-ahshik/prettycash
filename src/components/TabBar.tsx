@@ -1,11 +1,20 @@
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '../context/AuthContext';
+import { useReceiptBatch } from '../context/ReceiptBatchContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useReceiptPicker } from '../hooks/useReceiptPicker';
+import {
+  discardSessionCaptures,
+  pickCameraCapture,
+  pickGalleryCaptures,
+  removeSessionCapture,
+} from '../services/receiptBatch/picker';
+import type { SessionCapture } from '../services/receiptBatch/types';
 import { fonts, radii, shadows } from '../theme';
 import type { ThemeColors } from '../theme';
 import { motion } from '../theme/motion';
@@ -13,8 +22,11 @@ import { formatTrialEnd } from '../lib/entitlement';
 import { hapticSelection } from '../lib/haptics';
 import type { PickedReceiptImage } from '../services/receiptPicker';
 import { AddTransactionSheet } from './AddTransactionSheet';
+import { CaptureBar } from './CaptureBar';
 import { Icon } from './Icon';
 import { PickerErrorSheet } from './PickerErrorSheet';
+import { ReceiptBatchBanner } from './ReceiptBatchBanner';
+import { ReceiptBatchScreen } from './ReceiptBatchScreen';
 import { SplitAddButton } from './SplitAddButton';
 
 type TabName = 'Home' | 'Insights' | 'Categories' | 'Profile';
@@ -32,10 +44,11 @@ interface TabItemProps {
   color: string;
   isFocused: boolean;
   compact?: boolean;
+  indicatorCount?: number;
   onPress: () => void;
 }
 
-function TabItem({ label, icon, color, isFocused, compact = false, onPress }: TabItemProps) {
+function TabItem({ label, icon, color, isFocused, compact = false, indicatorCount = 0, onPress }: TabItemProps) {
   const styles = useThemedStyles(makeStyles);
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -52,6 +65,15 @@ function TabItem({ label, icon, color, isFocused, compact = false, onPress }: Ta
     >
       <Animated.View style={[styles.item, compact && styles.itemCompact, animatedStyle]}>
         <Icon name={icon} size={22} color={color} />
+        {indicatorCount > 0 ? (
+          <View
+            style={styles.indicator}
+            accessible
+            accessibilityLabel={`${indicatorCount} receipts waiting`}
+          >
+            <Text style={styles.indicatorText}>{indicatorCount > 9 ? '9+' : indicatorCount}</Text>
+          </View>
+        ) : null}
         <Text
           style={[
             styles.label,
@@ -79,46 +101,122 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const compact = width < 340;
   const activeRoute = state.routes[state.index];
   const split = useReceiptPicker();
+  const { user } = useAuth();
+  const batch = useReceiptBatch();
   const { canScan, isReady, isTrial, expirationDate, openPaywall } = useSubscription();
   const [sheetVisible, setSheetVisible] = useState(false);
   const [initialImage, setInitialImage] = useState<PickedReceiptImage | null>(null);
   const [startManual, setStartManual] = useState(false);
   const [sheetKey, setSheetKey] = useState(0);
+  const [sessionCaptures, setSessionCaptures] = useState<SessionCapture[]>([]);
+  const [captureBarVisible, setCaptureBarVisible] = useState(false);
+  const [submittingCaptures, setSubmittingCaptures] = useState(false);
+  const web = Platform.OS === 'web';
 
-  const scan = async () => {
+  const ensureEntry = (): boolean => {
     if (!isReady) {
       Alert.alert('PrettyCash Pro', 'Checking your subscription. Please try again in a moment.');
-      return;
+      return false;
     }
     if (!canScan) {
       openPaywall();
+      return false;
+    }
+    return true;
+  };
+
+  const captureMore = async () => {
+    if (!user || sessionCaptures.length >= 10) return;
+    if (!ensureEntry()) return;
+    try {
+      const capture = await pickCameraCapture(user.id);
+      if (!capture) return;
+      setSessionCaptures((prev) => [...prev, capture]);
+      setCaptureBarVisible(true);
+    } catch {
+      Alert.alert('Could not open the camera', 'Try again, or choose a photo from the gallery.');
+    }
+  };
+
+  const scan = async () => {
+    if (!ensureEntry()) return;
+    if (web) {
+      split.clearError();
+      const image = await split.pickFromCamera();
+      if (!image) return;
+      setInitialImage(image);
+      setStartManual(false);
+      setSheetVisible(true);
       return;
     }
-
-    split.clearError();
-    const image = await split.pickFromCamera();
-    if (!image) return;
-    setInitialImage(image);
-    setStartManual(false);
-    setSheetVisible(true);
+    await captureMore();
   };
 
   const gallery = async () => {
-    if (!isReady) {
-      Alert.alert('PrettyCash Pro', 'Checking your subscription. Please try again in a moment.');
+    if (!ensureEntry()) return;
+    if (web) {
+      split.clearError();
+      const image = await split.pickFromGallery();
+      if (!image) return;
+      setInitialImage(image);
+      setStartManual(false);
+      setSheetVisible(true);
       return;
     }
-    if (!canScan) {
-      openPaywall();
+    if (!user) return;
+    let captures: SessionCapture[] = [];
+    try {
+      captures = await pickGalleryCaptures(user.id, 10 - sessionCaptures.length);
+    } catch {
+      Alert.alert('Could not open the gallery', 'Try again.');
       return;
     }
+    if (captures.length === 0) return;
+    const next = [...sessionCaptures, ...captures];
+    setSubmittingCaptures(true);
+    try {
+      await batch.submitCaptures(next);
+      setSessionCaptures([]);
+      setCaptureBarVisible(false);
+    } catch (error) {
+      Alert.alert('Could not start scanning', error instanceof Error ? error.message : 'Try again.');
+    } finally {
+      setSubmittingCaptures(false);
+    }
+  };
 
-    split.clearError();
-    const image = await split.pickFromGallery();
-    if (!image) return;
-    setInitialImage(image);
-    setStartManual(false);
-    setSheetVisible(true);
+  const retakeCapture = async (capture: SessionCapture) => {
+    if (!user) return;
+    await removeSessionCapture(user.id, capture.captureId);
+    setSessionCaptures((prev) => prev.filter((entry) => entry.captureId !== capture.captureId));
+    const next = await pickCameraCapture(user.id);
+    if (next) setSessionCaptures((prev) => [...prev, next]);
+  };
+
+  const removeCapture = async (capture: SessionCapture) => {
+    if (!user) return;
+    await removeSessionCapture(user.id, capture.captureId);
+    setSessionCaptures((prev) => prev.filter((entry) => entry.captureId !== capture.captureId));
+  };
+
+  const discardCaptures = async () => {
+    if (user) await discardSessionCaptures(user.id);
+    setSessionCaptures([]);
+    setCaptureBarVisible(false);
+  };
+
+  const scanNow = async () => {
+    if (sessionCaptures.length === 0) return;
+    setSubmittingCaptures(true);
+    try {
+      await batch.submitCaptures(sessionCaptures);
+      setSessionCaptures([]);
+      setCaptureBarVisible(false);
+    } catch (error) {
+      Alert.alert('Could not start scanning', error instanceof Error ? error.message : 'Try again.');
+    } finally {
+      setSubmittingCaptures(false);
+    }
   };
 
   const manual = () => {
@@ -163,6 +261,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         color={color}
         isFocused={isFocused}
         compact={compact}
+        indicatorCount={name === 'Home' ? batch.activeCount : 0}
         onPress={() => {
           hapticSelection();
           const event = navigation.emit({
@@ -182,6 +281,11 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
   return (
     <View style={[styles.wrapper, compact && styles.wrapperCompact, { bottom: insets.bottom + 20 }]}>
+      {activeRoute.name === 'Home' && batch.activeCount > 0 ? (
+        <View style={styles.banner} pointerEvents="box-none">
+          <ReceiptBatchBanner items={batch.items} onPress={() => batch.openReview()} />
+        </View>
+      ) : null}
       {trialEnd ? (
         <View style={styles.trialBadge}>
           <Text style={styles.trialBadgeText}>Trial ends {trialEnd}</Text>
@@ -215,6 +319,31 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           void gallery();
         }}
         onClose={split.clearError}
+      />
+      <CaptureBar
+        visible={captureBarVisible}
+        userId={user?.id ?? ''}
+        captures={sessionCaptures}
+        submitting={submittingCaptures}
+        onAddAnother={() => {
+          void captureMore();
+        }}
+        onRetakeCapture={(capture) => {
+          void retakeCapture(capture);
+        }}
+        onRemoveCapture={(capture) => {
+          void removeCapture(capture);
+        }}
+        onScan={() => {
+          void scanNow();
+        }}
+        onClose={() => {
+          void discardCaptures();
+        }}
+      />
+      <ReceiptBatchScreen
+        visible={batch.reviewVisible}
+        onClose={batch.closeReview}
       />
     </View>
   );
@@ -278,6 +407,29 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     left: 12,
     right: 12,
     paddingHorizontal: 4,
+  },
+  banner: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 78,
+  },
+  indicator: {
+    position: 'absolute',
+    top: 1,
+    right: 2,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3,
+    backgroundColor: colors.expenseText,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  indicatorText: {
+    color: colors.background,
+    fontFamily: fonts.bold,
+    fontSize: 9,
   },
   dot: {
     width: 4,

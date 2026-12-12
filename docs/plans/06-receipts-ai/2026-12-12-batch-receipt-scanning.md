@@ -10,7 +10,7 @@
 
 **Spec:** `docs/specs/06-receipts-ai/2026-12-12-batch-receipt-scanning-design.md`
 
-**Implementation status:** Plan created 2026-12-12. Implementation not started.
+**Implementation status:** Implemented in code 2026-12-12. Migration, native rebuild, and the manual device matrix remain rollout steps.
 
 ## Global Constraints
 

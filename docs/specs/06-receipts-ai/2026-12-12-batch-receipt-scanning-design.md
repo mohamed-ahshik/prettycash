@@ -1,7 +1,7 @@
 ---
 title: "Batch Receipt Scanning"
 type: spec
-status: proposed
+status: implemented
 date: 2026-12-12
 section: receipts
 tags:
@@ -15,8 +15,8 @@ tags:
 # PrettyCash — Batch Receipt Scanning
 
 **Date:** 2026-12-12
-**Status:** Proposed
-**Implementation status:** Not implemented. Spec only. This PR does not change code, dependencies, the database, or configuration.
+**Status:** Implemented in code
+**Implementation status:** Implemented in code 2026-12-12. Migration, native rebuild, and the manual device matrix remain rollout steps.
 
 ---
 

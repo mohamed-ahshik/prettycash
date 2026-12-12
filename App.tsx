@@ -21,6 +21,7 @@ import { CategoriesProvider } from './src/context/CategoriesContext';
 import { DeletionProvider } from './src/context/DeletionContext';
 import { MonthProvider } from './src/context/MonthContext';
 import { PendingRecurringProvider } from './src/context/PendingRecurringContext';
+import { ReceiptBatchProvider } from './src/context/ReceiptBatchContext';
 import { isAppReady } from './src/utils/appReadiness';
 import { SubscriptionProvider } from './src/context/SubscriptionContext';
 import { ThemeProvider, useTheme, useThemedStyles } from './src/context/ThemeContext';
@@ -110,15 +111,17 @@ function Gate() {
       <DeletionGate>
         <Bootstrap>
           <SafeAreaProvider>
-            <CategoriesProvider>
-              <TransactionsProvider>
-                <PendingRecurringProvider>
-                  <MonthProvider>
-                    <AppNavigator />
-                  </MonthProvider>
-                </PendingRecurringProvider>
-              </TransactionsProvider>
-            </CategoriesProvider>
+            <MonthProvider>
+              <CategoriesProvider>
+                <TransactionsProvider>
+                  <PendingRecurringProvider>
+                    <ReceiptBatchProvider>
+                      <AppNavigator />
+                    </ReceiptBatchProvider>
+                  </PendingRecurringProvider>
+                </TransactionsProvider>
+              </CategoriesProvider>
+            </MonthProvider>
           </SafeAreaProvider>
         </Bootstrap>
       </DeletionGate>
@@ -171,7 +174,7 @@ function Bootstrap({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [user, attempt, setCurrency, setPreference]);
+  }, [user?.id, attempt, setCurrency, setPreference]);
 
   useEffect(() => {
     if (!user || !ready) return;

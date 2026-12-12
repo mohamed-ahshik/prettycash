@@ -29,6 +29,7 @@ interface TransactionFormProps {
   receiptDate?: string;
   error?: string;
   autoFocusName?: boolean;
+  lockType?: boolean;
   onDelete?: () => void;
   onSubmit: (input: Omit<Transaction, 'id'>) => void;
   onCancel: () => void;
@@ -74,6 +75,7 @@ export function TransactionForm({
   receiptDate,
   error,
   autoFocusName = false,
+  lockType = false,
   onDelete,
   onSubmit,
   onCancel,
@@ -159,7 +161,9 @@ export function TransactionForm({
 
       {error ? <AlertBanner message={error} /> : null}
 
-      <SegmentedControl selected={type} onSelect={handleTypeSelect} options={CATEGORY_TYPE_OPTIONS} />
+      {!lockType ? (
+        <SegmentedControl selected={type} onSelect={handleTypeSelect} options={CATEGORY_TYPE_OPTIONS} />
+      ) : null}
 
       <ScrollView
         style={styles.formScroll}

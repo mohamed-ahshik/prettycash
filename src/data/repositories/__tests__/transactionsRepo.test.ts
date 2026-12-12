@@ -1,12 +1,21 @@
-jest.mock('../../../lib/supabase', () => ({ supabase: { from: jest.fn() } }));
+jest.mock('../../../lib/supabase', () => ({
+  supabase: { from: jest.fn(), rpc: jest.fn() },
+}));
 
 import { supabase } from '../../../lib/supabase';
-import { deleteTransaction, updateTransaction } from '../transactionsRepo';
+import {
+  confirmReceiptTransaction,
+  deleteTransaction,
+  ReceiptConfirmError,
+  updateTransaction,
+} from '../transactionsRepo';
 
 const from = supabase.from as unknown as jest.Mock;
+const rpc = supabase.rpc as unknown as jest.Mock;
 
 beforeEach(() => {
   from.mockReset();
+  rpc.mockReset();
 });
 
 it('updates a transaction and replaces its items', async () => {
@@ -52,4 +61,57 @@ it('deletes a transaction by id', async () => {
 
   expect(del).toHaveBeenCalled();
   expect(eq).toHaveBeenCalledWith('id', 't1');
+});
+
+it('confirms a receipt through the idempotent RPC', async () => {
+  rpc.mockResolvedValue({ data: 'tx-1', error: null });
+
+  const id = await confirmReceiptTransaction({
+    captureId: 'capture-1',
+    name: 'FairPrice',
+    date: '2026-12-12',
+    time: '10:00 AM',
+    categoryId: 'cat-1',
+    type: 'expense',
+    amount: 34.8,
+    icon: 'cart',
+    note: null,
+    receiptPath: 'user-1/capture-1.jpg',
+    receiptData: { merchant: 'FairPrice' },
+    items: [{ id: 'i1', name: 'Milk', quantity: 1, price: 3.2 }],
+  });
+
+  expect(id).toBe('tx-1');
+  expect(rpc).toHaveBeenCalledWith('confirm_receipt_transaction', {
+    p_capture_id: 'capture-1',
+    p_name: 'FairPrice',
+    p_date: '2026-12-12',
+    p_time: '10:00 AM',
+    p_category_id: 'cat-1',
+    p_type: 'expense',
+    p_amount: 34.8,
+    p_icon: 'cart',
+    p_note: null,
+    p_receipt_path: 'user-1/capture-1.jpg',
+    p_receipt_data: { merchant: 'FairPrice' },
+    p_items: [{ name: 'Milk', quantity: 1, price: 3.2, position: 0 }],
+  });
+});
+
+it('preserves the RPC error code', async () => {
+  rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'denied' } });
+
+  await expect(
+    confirmReceiptTransaction({
+      captureId: 'capture-1',
+      name: 'FairPrice',
+      date: '2026-12-12',
+      time: '10:00 AM',
+      categoryId: null,
+      type: 'expense',
+      amount: 1,
+      icon: 'cart',
+      items: [],
+    }),
+  ).rejects.toMatchObject({ name: 'ReceiptConfirmError', code: '42501' });
 });

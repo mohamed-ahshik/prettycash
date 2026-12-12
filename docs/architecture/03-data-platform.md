@@ -36,8 +36,13 @@ Own the Supabase project, schema, RLS policies, persistence repositories, row ma
 ### Finance
 
 - `categories` — expense/income categories, colors, icons, uncategorized sentinel.
-- `transactions` — amount, type, date, category, note, receipt metadata.
+- `transactions` — amount, type, date, category, note, receipt metadata, and `capture_id` for idempotent batch confirmation.
 - `transaction_items` — optional line items for receipt transactions.
+
+### RPCs
+
+- `confirm_receipt_transaction(...)` — inserts one transaction and its items atomically, keyed by `(user_id, capture_id)`; a duplicate returns the existing transaction ID.
+- `post_recurring_occurrence(...)` and `create_pending_recurring_occurrence(...)` — recurring scheduling.
 
 ### Recurring
 
@@ -81,6 +86,7 @@ The client never uses a service-role key. Edge Functions use the service role on
 - Receipt job request idempotency.
 - Recurring timezone/category/occurrence/push-token schema.
 - Recurring SQL RPCs.
+- `transactions.capture_id`, the partial unique `(user_id, capture_id)` index, and `confirm_receipt_transaction`.
 
 ## Error handling
 

@@ -7,6 +7,7 @@ import { posthog } from '../lib/posthog';
 import { supabase } from '../lib/supabase';
 import { unregisterPushToken } from '../lib/notifications';
 import { signInWithGoogleNative } from '../services/googleAuth';
+import { purgeReceiptBatchUser } from '../services/receiptBatch/purge';
 import { resolveInitialSession } from './session';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -178,6 +179,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = async () => {
+    const userId = session?.user?.id;
+    if (userId) await purgeReceiptBatchUser(userId).catch(() => {});
     await unregisterPushToken().catch(() => {});
     try {
       const { error } = await supabase.auth.signOut();

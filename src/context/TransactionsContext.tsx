@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { Transaction, TransactionGroup } from '../types';
+import { ConfirmReceiptInput, Transaction, TransactionGroup } from '../types';
 import {
+  confirmReceiptTransaction,
   listTransactions,
   insertTransaction,
   updateTransaction as updateTransactionRepo,
@@ -16,6 +17,7 @@ interface TransactionsContextType {
   addTransaction: (input: Omit<Transaction, 'id'>) => Promise<void>;
   updateTransaction: (id: string, input: Omit<Transaction, 'id'>) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
+  confirmReceipt: (input: ConfirmReceiptInput) => Promise<string>;
   refreshTransactions: () => Promise<void>;
   loading: boolean;
   error: string | null;
@@ -86,11 +88,28 @@ export function TransactionsProvider({ children }: { children: React.ReactNode }
     setError(null);
   };
 
+  const confirmReceipt = async (input: ConfirmReceiptInput) => {
+    const id = await confirmReceiptTransaction(input);
+    try {
+      await refreshTransactions();
+    } catch (e) {
+      // The RPC committed; a stale local list is recoverable on the next load.
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    posthog?.capture('transaction_created', {
+      transaction_type: input.type,
+      item_count: input.items.length,
+      has_receipt: Boolean(input.receiptPath),
+      batch: true,
+    });
+    return id;
+  };
+
   const groups = useMemo(() => groupTransactionsByDay(transactions), [transactions]);
 
   return (
     <TransactionsContext.Provider
-      value={{ transactions, groups, addTransaction, updateTransaction, deleteTransaction, refreshTransactions, loading, error }}
+      value={{ transactions, groups, addTransaction, updateTransaction, deleteTransaction, confirmReceipt, refreshTransactions, loading, error }}
     >
       {children}
     </TransactionsContext.Provider>
