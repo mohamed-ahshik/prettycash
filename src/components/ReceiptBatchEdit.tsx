@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useCategories } from '../context/CategoriesContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import { confirmAction } from '../lib/confirm';
 import type { BatchItem } from '../services/receiptBatch/types';
 import { scanDateTime } from '../services/receiptBatch/draft';
 import { useBatchPhotoUri } from '../services/receiptBatch/useBatchPhotoUri';
@@ -72,23 +73,21 @@ export function ReceiptBatchEdit({
   };
 
   const handleRemove = () => {
-    Alert.alert('Remove this receipt?', 'The local draft and photo will be deleted.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            setError(null);
-            try {
-              await onRemove();
-            } catch (e) {
-              setError(e instanceof Error ? e.message : 'Could not remove this receipt.');
-            }
-          })();
-        },
+    confirmAction({
+      title: 'Remove this receipt?',
+      message: 'The local draft and photo will be deleted.',
+      confirmLabel: 'Remove',
+      onConfirm: () => {
+        void (async () => {
+          setError(null);
+          try {
+            await onRemove();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : 'Could not remove this receipt.');
+          }
+        })();
       },
-    ]);
+    });
   };
 
   return (

@@ -7,12 +7,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Alert, AppState, Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useAuth } from './AuthContext';
 import { useCategories } from './CategoriesContext';
 import { useMonth } from './MonthContext';
 import { useSubscription } from './SubscriptionContext';
 import { useTransactions } from './TransactionsContext';
+import { notify } from '../lib/confirm';
 import { getProfile } from '../data/repositories/profileRepo';
 import { deleteReceipt, uploadReceipt } from '../data/repositories/storageRepo';
 import { posthog } from '../lib/posthog';
@@ -258,7 +259,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
             openPaywallRef.current();
           },
           onUnauthorized: () => {
-            Alert.alert('Session expired', 'Please sign in again to finish your receipts.');
+            notify('Session expired', 'Please sign in again to finish your receipts.');
           },
           shouldStop: () => !isOwner(ownerId, generation) || pausedRef.current,
         },
@@ -678,7 +679,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
     const ownerId = ownerRef.current;
     if (!ownerId) return;
     if (confirmingRef.current.size > 0) {
-      Alert.alert('Still confirming', 'Wait for the current receipt to finish, then discard.');
+      notify('Still confirming', 'Wait for the current receipt to finish, then discard.');
       return;
     }
     const count = itemsRef.current.length;

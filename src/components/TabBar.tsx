@@ -1,12 +1,13 @@
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import React, { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useReceiptBatch } from '../context/ReceiptBatchContext';
 import { useSubscription } from '../context/SubscriptionContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import { notify } from '../lib/confirm';
 import { useReceiptPicker } from '../hooks/useReceiptPicker';
 import {
   discardSessionCaptures,
@@ -115,7 +116,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
   const ensureEntry = (): boolean => {
     if (!isReady) {
-      Alert.alert('PrettyCash Pro', 'Checking your subscription. Please try again in a moment.');
+      notify('PrettyCash Pro', 'Checking your subscription. Please try again in a moment.');
       return false;
     }
     if (!canScan) {
@@ -134,7 +135,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       setSessionCaptures((prev) => [...prev, capture]);
       setCaptureBarVisible(true);
     } catch {
-      Alert.alert('Could not open the camera', 'Try again, or choose a photo from the gallery.');
+      notify('Could not open the camera', 'Try again, or choose a photo from the gallery.');
     }
   };
 
@@ -168,7 +169,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     try {
       captures = await pickGalleryCaptures(user.id, 10 - sessionCaptures.length);
     } catch {
-      Alert.alert('Could not open the gallery', 'Try again.');
+      notify('Could not open the gallery', 'Try again.');
       return;
     }
     if (captures.length === 0) return;
@@ -179,7 +180,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       setSessionCaptures([]);
       setCaptureBarVisible(false);
     } catch (error) {
-      Alert.alert('Could not start scanning', error instanceof Error ? error.message : 'Try again.');
+      notify('Could not start scanning', error instanceof Error ? error.message : 'Try again.');
     } finally {
       setSubmittingCaptures(false);
     }
@@ -213,7 +214,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       setSessionCaptures([]);
       setCaptureBarVisible(false);
     } catch (error) {
-      Alert.alert('Could not start scanning', error instanceof Error ? error.message : 'Try again.');
+      notify('Could not start scanning', error instanceof Error ? error.message : 'Try again.');
     } finally {
       setSubmittingCaptures(false);
     }

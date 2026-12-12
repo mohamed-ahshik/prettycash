@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -9,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import { confirmAction } from '../lib/confirm';
 import type { SessionCapture } from '../services/receiptBatch/types';
 import { useBatchPhotoUri } from '../services/receiptBatch/useBatchPhotoUri';
 import { fonts, radii, text } from '../theme';
@@ -73,14 +73,12 @@ export function CaptureBar({
       onClose();
       return;
     }
-    Alert.alert(
-      `Discard ${captures.length} ${captures.length === 1 ? 'photo' : 'photos'}?`,
-      'Photos are discarded if you close the app before scanning.',
-      [
-        { text: 'Keep editing', style: 'cancel' },
-        { text: 'Discard', style: 'destructive', onPress: onClose },
-      ],
-    );
+    confirmAction({
+      title: `Discard ${captures.length} ${captures.length === 1 ? 'photo' : 'photos'}?`,
+      message: 'Photos are discarded if you close the app before scanning.',
+      confirmLabel: 'Discard',
+      onConfirm: onClose,
+    });
   };
 
   return (

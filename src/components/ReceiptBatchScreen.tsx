@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -11,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReceiptBatch } from '../context/ReceiptBatchContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import { confirmAction, notify } from '../lib/confirm';
 import { fonts, radii, text } from '../theme';
 import type { ThemeColors } from '../theme';
 import { EmptyState } from './EmptyState';
@@ -60,21 +60,19 @@ export function ReceiptBatchScreen({ visible, onClose }: ReceiptBatchScreenProps
     try {
       await action();
     } catch (error) {
-      Alert.alert('Could not confirm', error instanceof Error ? error.message : message);
+      notify('Could not confirm', error instanceof Error ? error.message : message);
     }
   };
 
   const confirmDiscardAll = () => {
-    Alert.alert('Discard all receipts?', 'Every local draft and photo will be deleted.', [
-      { text: 'Keep them', style: 'cancel' },
-      {
-        text: 'Discard all',
-        style: 'destructive',
-        onPress: () => {
-          void discardAll();
-        },
+    confirmAction({
+      title: 'Discard all receipts?',
+      message: 'Every local draft and photo will be deleted.',
+      confirmLabel: 'Discard all',
+      onConfirm: () => {
+        void discardAll();
       },
-    ]);
+    });
   };
 
   const close = () => {
