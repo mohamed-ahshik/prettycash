@@ -24,6 +24,7 @@ import {
   computeWarnings,
   draftToTransactionInput,
   isItemValid,
+  scanDateTimeFromEpoch,
 } from '../services/receiptBatch/draft';
 import {
   deleteFile,
@@ -63,7 +64,11 @@ export interface ReceiptBatchValue {
   submitCaptures: (captures: SessionCapture[]) => Promise<void>;
   retry: (captureId: string) => Promise<void>;
   retake: (captureId: string) => Promise<void>;
-  updateDraft: (captureId: string, input: Omit<Transaction, 'id'>) => Promise<void>;
+  updateDraft: (
+    captureId: string,
+    input: Omit<Transaction, 'id'>,
+    useReceiptTime?: boolean,
+  ) => Promise<void>;
   remove: (captureId: string) => Promise<void>;
   confirm: (captureId: string) => Promise<void>;
   confirmAll: () => Promise<void>;
@@ -384,6 +389,8 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
 
         for (const capture of fresh) {
           if (!isOwner(ownerId, generation)) return;
+          const capturedAt = Number.isFinite(capture.createdAt) ? capture.createdAt : now;
+          const scan = scanDateTimeFromEpoch(capturedAt);
           try {
             const prepared = await moveToFinal(ownerId, capture.captureId);
             if (!isOwner(ownerId, generation)) return;
@@ -392,8 +399,10 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
               ownerId,
               localFileName: prepared.fileName,
               mimeType: 'image/jpeg',
-              createdAt: now,
+              createdAt: capturedAt,
               updatedAt: now,
+              scanDate: scan.date,
+              scanTime: scan.time,
               status: 'queued',
               requestId: createId(),
             });
@@ -403,8 +412,10 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
               ownerId,
               localFileName: capture.fileName,
               mimeType: 'image/jpeg',
-              createdAt: now,
+              createdAt: capturedAt,
               updatedAt: now,
+              scanDate: scan.date,
+              scanTime: scan.time,
               status: 'failed',
               requestId: createId(),
               error: {
@@ -469,10 +480,18 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       const prepared = await moveToFinal(ownerId, captureId);
       if (!isOwner(ownerId, generation)) return;
       if (item.receiptPath) await deleteReceipt(item.receiptPath).catch(() => {});
+      const capturedAt = Number.isFinite(capture.createdAt) ? capture.createdAt : Date.now();
+      const scan = scanDateTimeFromEpoch(capturedAt);
       const next: BatchItem = {
         ...item,
         localFileName: prepared.fileName,
         mimeType: 'image/jpeg',
+        createdAt: capturedAt,
+        scanDate: scan.date,
+        scanTime: scan.time,
+        useReceiptTime: undefined,
+        transactionDate: undefined,
+        transactionTime: undefined,
         status: 'queued',
         requestId: createId(),
         jobId: undefined,
@@ -494,7 +513,11 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
   );
 
   const updateDraft = useCallback(
-    async (captureId: string, input: Omit<Transaction, 'id'>) => {
+    async (
+      captureId: string,
+      input: Omit<Transaction, 'id'>,
+      useReceiptTime = false,
+    ) => {
       const ownerId = ownerRef.current;
       const generation = generationRef.current;
       if (!ownerId) return;
@@ -502,10 +525,9 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       if (!item) return;
       if (!isOwner(ownerId, generation)) return;
       const draft: ReceiptDraft = {
+        ...(item.draft ?? {}),
         merchant: input.name,
         amount: input.amount,
-        date: input.date,
-        time: input.time,
         note: input.note ?? '',
         items: (input.items ?? []).map((line) => ({
           name: line.name,
@@ -520,6 +542,9 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
         ...item,
         status: missingPhoto ? 'failed' : 'ready',
         draft,
+        useReceiptTime,
+        transactionDate: input.date,
+        transactionTime: input.time,
         warnings: computeWarnings(draft),
         error: missingPhoto ? item.error : undefined,
         jobId: undefined,
@@ -552,7 +577,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
   );
 
   const confirmOne = useCallback(
-    async (captureId: string): Promise<string> => {
+    async (captureId: string): Promise<{ captureId: string; date: string }> => {
       const ownerId = ownerRef.current;
       const generation = generationRef.current;
       if (!ownerId) throw new Error('not authenticated');
@@ -597,7 +622,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
           removeItem(current.captureId);
         }
         posthog?.capture('batch_confirmed', { count: 1, mode: 'single' });
-        return current.captureId;
+        return { captureId: current.captureId, date: input.date };
       } finally {
         confirmingRef.current.delete(captureId);
       }
@@ -611,10 +636,9 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
       const generation = generationRef.current;
       const existing = itemsRef.current.find((entry) => entry.captureId === captureId);
       if (!existing || !ownerId) return;
-      const date = existing.draft?.date;
-      await confirmOne(captureId);
-      if (date && isOwner(ownerId, generation)) {
-        const { year, month } = monthYearFromDate(date);
+      const result = await confirmOne(captureId);
+      if (result.date && isOwner(ownerId, generation)) {
+        const { year, month } = monthYearFromDate(result.date);
         setMonthRef.current(month, year);
       }
     },
@@ -631,10 +655,11 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
 
     for (const item of candidates) {
       try {
-        await confirmOne(item.captureId);
+        const result = await confirmOne(item.captureId);
         successes += 1;
-        const date = item.draft?.date;
-        if (date && (!latestDate || date > latestDate)) latestDate = date;
+        if (result.date && (!latestDate || result.date > latestDate)) {
+          latestDate = result.date;
+        }
       } catch {
         // One failed confirm never stops the rest.
       }

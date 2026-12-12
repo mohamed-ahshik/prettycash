@@ -291,6 +291,11 @@ interface BatchItem {
   mimeType: 'image/jpeg';
   createdAt: number;
   updatedAt: number;
+  scanDate?: string;
+  scanTime?: string;
+  useReceiptTime?: boolean;
+  transactionDate?: string;
+  transactionTime?: string;
   status: BatchItemStatus;
   requestId: string;
   jobId?: string;
@@ -444,8 +449,11 @@ A pure `draftToTransactionInput` maps the draft:
 
 - `name`: trimmed merchant; empty → invalid, force Edit.
 - `amount`: > 0; otherwise invalid, force Edit.
-- `date`: valid `draft.date`, else today.
-- `time`: `draft.time`, else the current local time.
+- `date`: the item’s local **scan date**, captured when the camera/gallery image was prepared.
+  A manual date in Edit wins.
+- `time`: the item’s local **scan time**, captured at the same moment. A manual time in Edit wins.
+- `useReceiptTime`: only when the user taps **Use** on the “Receipt date/time” hint in Edit; then
+  `date`/`time` come from `draft.date`/`draft.time` when present.
 - `categoryId`: `selectInitialCategoryId(draft.categoryId, expenseCategories)`; a deleted category
   falls back to Uncategorized.
 - `type`: `expense`.
@@ -455,6 +463,10 @@ A pure `draftToTransactionInput` maps the draft:
   matching the current single-receipt behavior.
 
 `missing_name` and `missing_amount` are invalid; `items_mismatch` is valid and only warns.
+
+The receipt date/time from analysis is retained on the item but is **not** the default transaction
+date/time. It is offered in Edit as “Receipt: <date> · <time>” with a **Use** action. If the draft
+has no receipt date/time, the hint is hidden and the scan values stay.
 
 A pure warning helper computes:
 

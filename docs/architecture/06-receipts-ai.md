@@ -75,6 +75,7 @@ Camera loop or gallery multi-select (1–10)
 ```
 
 - The queue persists `requestId` before enqueue and `jobId` in `onJobId`; relaunch resumes a `reading` job.
+- Transaction date/time default to the item’s scan timestamp, not the receipt or confirm time. Edit offers a **Use receipt date/time** action when analysis found one.
 - Unsent session captures are discarded on cold start. Queue items are reconciled from final files and marked `PHOTO_MISSING` when both copies are gone.
 - The owner is pinned on every item. Sign-out, account deletion, owner change, and Discard all cancel the runner and purge the old user’s keys and files.
 - Web keeps the same queue/UI but stores JPEG blobs in IndexedDB (`prettycash-receipt-batch`) and uses the browser file input through `expo-image-picker`. Object URLs are display-only.

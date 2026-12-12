@@ -43,12 +43,13 @@ export async function pickCameraImageFor(
   });
   if (result.canceled || !result.assets[0]) return null;
 
+  const capturedAt = Date.now();
   const prepared = await prepareImage(userId, captureId, result.assets[0].uri);
   return {
     captureId,
     fileName: prepared.fileName,
     mimeType: prepared.mimeType,
-    createdAt: Date.now(),
+    createdAt: capturedAt,
   };
 }
 
@@ -72,13 +73,14 @@ export async function pickGalleryCaptures(
   const captures: SessionCapture[] = [];
   for (const asset of result.assets.slice(0, remaining)) {
     const captureId = createId();
+    const capturedAt = Date.now();
     try {
       const prepared = await prepareImage(userId, captureId, asset.uri);
       captures.push({
         captureId,
         fileName: prepared.fileName,
         mimeType: prepared.mimeType,
-        createdAt: Date.now(),
+        createdAt: capturedAt,
       });
     } catch {
       // Other picked images still proceed.

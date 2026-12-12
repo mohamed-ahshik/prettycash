@@ -3,6 +3,7 @@ import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useCategories } from '../context/CategoriesContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { BatchItem } from '../services/receiptBatch/types';
+import { scanDateTime } from '../services/receiptBatch/draft';
 import { useBatchPhotoUri } from '../services/receiptBatch/useBatchPhotoUri';
 import { selectInitialCategoryId } from '../utils/categorySelection';
 import { fonts, radii, text } from '../theme';
@@ -13,10 +14,23 @@ import type { Transaction } from '../types';
 
 interface ReceiptBatchEditProps {
   item: BatchItem;
-  onSave: (input: Omit<Transaction, 'id'>) => Promise<void>;
+  onSave: (input: Omit<Transaction, 'id'>, useReceiptTime: boolean) => Promise<void>;
   onCancel: () => void;
   onRemove: () => Promise<void>;
   onRetake: () => Promise<void>;
+}
+
+function normalizedTime(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return value.trim();
+  let hours = Number(match[1]);
+  const minutes = match[2];
+  if (Number.isNaN(hours) || hours > 23) return value.trim();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  if (hours === 0) hours = 12;
+  return `${hours}:${minutes} ${ampm}`;
 }
 
 export function ReceiptBatchEdit({
@@ -34,12 +48,22 @@ export function ReceiptBatchEdit({
 
   const initials = selectInitialCategoryId(item.draft, expenseCategories);
   const localUri = useBatchPhotoUri(item.ownerId, item.localFileName);
+  const scan = scanDateTime(item);
+  const receiptDate = item.draft?.date;
+  const receiptTime = item.draft?.time;
+  const initialDate =
+    item.useReceiptTime && receiptDate ? receiptDate : item.transactionDate ?? scan.date;
+  const initialTime =
+    item.useReceiptTime && receiptTime ? receiptTime : item.transactionTime ?? scan.time;
 
-  const handleSave = async (input: Omit<Transaction, 'id'>) => {
+  const handleSave = async (
+    input: Omit<Transaction, 'id'>,
+    useReceiptTime: boolean,
+  ) => {
     setBusy(true);
     setError(null);
     try {
-      await onSave(input);
+      await onSave(input, useReceiptTime);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save this receipt.');
     } finally {
@@ -128,14 +152,23 @@ export function ReceiptBatchEdit({
         <TransactionForm
           initial={item.draft}
           initialCategoryId={initials}
-          initialDate={item.draft?.date}
-          receiptDate={item.draft?.date}
+          initialDate={initialDate}
+          initialTime={initialTime}
+          receiptDate={receiptDate}
+          receiptTime={receiptTime}
           title={item.draft?.merchant?.trim() || 'Receipt details'}
           submitLabel={busy ? 'Saving…' : 'Save & ready'}
           error={error ?? undefined}
           lockType
           onSubmit={(input) => {
-            void handleSave(input);
+            const normalizedReceiptTime = normalizedTime(receiptTime);
+            const useReceiptTime = Boolean(
+              (receiptDate || normalizedReceiptTime) &&
+                (!receiptDate || input.date === receiptDate) &&
+                (!normalizedReceiptTime ||
+                  normalizedTime(input.time) === normalizedReceiptTime),
+            );
+            void handleSave(input, useReceiptTime);
           }}
           onCancel={onCancel}
         />

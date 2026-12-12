@@ -98,8 +98,8 @@ export function ReceiptBatchScreen({ visible, onClose }: ReceiptBatchScreenProps
           <View style={styles.content}>
             <ReceiptBatchEdit
               item={editing}
-              onSave={async (input) => {
-                await updateDraft(editing.captureId, input);
+              onSave={async (input, useReceiptTime) => {
+                await updateDraft(editing.captureId, input, useReceiptTime);
                 setEditingId(null);
               }}
               onCancel={() => setEditingId(null)}
