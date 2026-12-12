@@ -18,6 +18,7 @@ import { getProfile, upsertProfile } from '../data/repositories/profileRepo';
 import { deleteRecurring, insertRecurring, listRecurring, setRecurringActive } from '../data/repositories/recurringRepo';
 import { formatEntitlementEnd, formatTrialEnd } from '../lib/entitlement';
 import { hapticSelection, setHapticsEnabled } from '../lib/haptics';
+import { openPrivacyPolicy } from '../lib/legalLinks';
 import { posthog } from '../lib/posthog';
 import { brand, fonts, radii, shadows, text } from '../theme';
 import type { ThemeColors, ThemePreference } from '../theme';
@@ -452,6 +453,24 @@ export function ProfileScreen() {
             <Text style={styles.menuSubtitle}>Version 1.0.0</Text>
           </View>
           <Icon name="chevron-right" size={20} color={colors.mutedForeground} />
+        </Pressable>
+
+        <Pressable
+          style={({ pressed }) => [styles.menuRow, pressed && styles.pressed]}
+          onPress={() => {
+            void openPrivacyPolicy();
+          }}
+          accessibilityRole="link"
+          accessibilityLabel="Open Privacy Policy"
+        >
+          <View style={[styles.menuIconBox, { backgroundColor: colors.muted }]}>
+            <Icon name="shield-lock-outline" size={20} color={colors.foreground} />
+          </View>
+          <View style={styles.menuInfo}>
+            <Text style={styles.menuTitle}>Privacy Policy</Text>
+            <Text style={styles.menuSubtitle}>How PrettyCash handles your data</Text>
+          </View>
+          <Icon name="open-in-new" size={20} color={colors.mutedForeground} />
         </Pressable>
 
         <Pressable

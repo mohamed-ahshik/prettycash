@@ -1,4 +1,9 @@
-import { resolveShowAuthUI, resolveVisionBaseUrl } from '../config';
+import {
+  DEFAULT_PRIVACY_POLICY_URL,
+  resolvePrivacyPolicyUrl,
+  resolveShowAuthUI,
+  resolveVisionBaseUrl,
+} from '../config';
 
 const STALE = 'http://192.168.85.188:8000/api/v1';
 const METRO = '192.168.0.5:8081';
@@ -27,6 +32,26 @@ it('uses the env URL in production', () => {
 it('handles a hostUri with a scheme', () => {
   expect(resolveVisionBaseUrl(STALE, 'exp://192.168.0.5:8081', true))
     .toBe('http://192.168.0.5:8000/api/v1');
+});
+
+describe('resolvePrivacyPolicyUrl', () => {
+  it('falls back to the live policy URL when unset or blank', () => {
+    expect(resolvePrivacyPolicyUrl(undefined)).toBe('https://prettycash.app/privacy');
+    expect(resolvePrivacyPolicyUrl('')).toBe('https://prettycash.app/privacy');
+    expect(resolvePrivacyPolicyUrl('   ')).toBe('https://prettycash.app/privacy');
+  });
+
+  it('accepts an https override and trims it', () => {
+    expect(resolvePrivacyPolicyUrl(' https://example.com/privacy ')).toBe(
+      'https://example.com/privacy',
+    );
+  });
+
+  it('rejects non-https values', () => {
+    expect(resolvePrivacyPolicyUrl('javascript:alert(1)')).toBe(DEFAULT_PRIVACY_POLICY_URL);
+    expect(resolvePrivacyPolicyUrl('http://prettycash.app/privacy')).toBe(DEFAULT_PRIVACY_POLICY_URL);
+    expect(resolvePrivacyPolicyUrl('prettycash.app/privacy')).toBe(DEFAULT_PRIVACY_POLICY_URL);
+  });
 });
 
 describe('resolveShowAuthUI', () => {

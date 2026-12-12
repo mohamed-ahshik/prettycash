@@ -24,6 +24,18 @@ export const PLAY_STORE_SUBSCRIPTIONS_URL =
 // password field replaces the magic-link flow. Everyone else keeps OTP.
 export const REVIEWER_EMAIL = process.env.EXPO_PUBLIC_TEST_EMAIL ?? '';
 
+export const DEFAULT_PRIVACY_POLICY_URL = 'https://prettycash.app/privacy';
+
+export function resolvePrivacyPolicyUrl(value: unknown): string {
+  if (typeof value !== 'string') return DEFAULT_PRIVACY_POLICY_URL;
+  const trimmed = value.trim();
+  return /^https:\/\//i.test(trimmed) ? trimmed : DEFAULT_PRIVACY_POLICY_URL;
+}
+
+export const PRIVACY_POLICY_URL = resolvePrivacyPolicyUrl(
+  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL,
+);
+
 const PRIVATE_HOST = /^(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
 
 function hostFromUri(uri: string | null | undefined): string | null {
