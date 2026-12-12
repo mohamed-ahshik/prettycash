@@ -203,25 +203,25 @@ queued → sending → reading → ready
 
 ### 5.7 Home card
 
-Place a **Ready to confirm** card above **Daily transactions**.
+Place a **Ready to confirm** card above **Daily transactions**. It is collapsed by default.
 
 ```text
-Ready to confirm            [3]
-                            Confirm all (3)
-[avatar] FairPrice     −$34.80   [Confirm]
-         Tap to review · Groceries
-[avatar] GrabFood      −$19.50   [Confirm]
-         Tap to review · Food
-[avatar] Ya Kun Kaya Toast
-         Check total          −$6.40
-[View all (5) · 1 reading · 1 failed]
+Ready to confirm            [3]                         ⌄
+[avatars] 3 receipts ready                    −$60.70
+          1 needs details · 1 reading · 1 failed
+          [Confirm all (3)]
+View all (6) · 1 needs details · 1 reading · 1 failed   Review
 ```
 
-- The card appears for any item in `queued`, `sending`, `reading`, `ready`, or `failed`.
-- `queued`, `sending`, and `reading` render as “Reading receipt…”.
-- Show up to 3 rows. Sort **Ready > Failed > Reading/queued**. If more, add **View all (N)**.
-- Header count and **Confirm all (N)** count only **valid Ready** items.
-- `items_mismatch`, missing date (which defaults to today), and missing optional fields do not block.
+- The collapsed summary shows the avatar stack, valid Ready count, status summary, valid Ready
+  total, **Confirm all (N)**, and the **View all / Review** footer.
+- Tapping the header expands the card into up to 3 individual rows.
+- The card is shown only when at least one `ready` item exists, including items that need details.
+  When only `reading`/`failed` items remain, the card hides and the Home banner carries the state.
+- `ready` items that need details remain visible in the summary (`N needs details`) and in Edit.
+- Expanded rows show up to 3, sorted **Ready > Failed > Reading/queued**. If more, use **View all (N)**.
+- Header count, total, and **Confirm all (N)** count only **valid Ready** items.
+- `items_mismatch` and missing optional fields do not block.
 - `missing_name` or `missing_amount` show “Needs details” and are skipped by Confirm all; the row
   opens Edit.
 - Tapping a Ready row opens Edit. **Confirm** confirms directly.

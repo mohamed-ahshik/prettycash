@@ -1,10 +1,24 @@
 import React from 'react';
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
+
+let mockHiddenBalance = false;
 
 jest.mock('../../context/ThemeContext', () => ({
   useThemedStyles: () => ({}),
   useTheme: () => ({ colors: { primary: '#000', mutedForeground: '#555' } }),
+}));
+
+jest.mock('../../context/CurrencyContext', () => ({
+  useCurrency: () => ({ symbol: '$', decimals: 2 }),
+}));
+
+jest.mock('../../context/CategoriesContext', () => ({
+  useCategories: () => ({ expenseCategories: [] }),
+}));
+
+jest.mock('../../hooks/useBalanceVisibility', () => ({
+  useBalanceVisibility: () => ({ hidden: mockHiddenBalance, toggle: jest.fn() }),
 }));
 
 jest.mock('../Icon', () => ({ Icon: () => null }));
@@ -29,7 +43,7 @@ jest.mock('../ReceiptBatchRow', () => {
 import { ReceiptBatchCard } from '../ReceiptBatchCard';
 import type { BatchItem } from '../../services/receiptBatch/types';
 
-const ready = (captureId: string, merchant = 'FairPrice'): BatchItem => ({
+const ready = (captureId: string, merchant = 'FairPrice', amount = 10): BatchItem => ({
   captureId,
   ownerId: 'user-1',
   localFileName: `${captureId}.jpg`,
@@ -38,7 +52,12 @@ const ready = (captureId: string, merchant = 'FairPrice'): BatchItem => ({
   updatedAt: 1,
   status: 'ready',
   requestId: `r-${captureId}`,
-  draft: { merchant, amount: 10, note: '', items: [{ name: 'Milk', price: 10 }] },
+  draft: {
+    merchant,
+    amount,
+    note: '',
+    items: [{ name: 'Milk', price: amount }],
+  },
 });
 
 const failed = (captureId: string): BatchItem => ({
@@ -64,71 +83,99 @@ function texts(renderer: TestRenderer.ReactTestRenderer): string {
     .join(' | ');
 }
 
-it('shows three rows, counts valid Ready only, and offers View all', () => {
-  const items = [
-    ready('c1'),
-    ready('c2'),
-    ready('c3'),
-    failed('c4'),
-    failed('c5'),
-    ready('c6', ''),
-  ];
-  let renderer: TestRenderer.ReactTestRenderer;
+function render(items: BatchItem[]) {
+  const onConfirmAll = jest.fn();
+  const onViewAll = jest.fn();
+  let renderer!: TestRenderer.ReactTestRenderer;
   act(() => {
     renderer = TestRenderer.create(
       <ReceiptBatchCard
         items={items}
         onConfirm={jest.fn()}
-        onConfirmAll={jest.fn()}
+        onConfirmAll={onConfirmAll}
         onEdit={jest.fn()}
         onRetry={jest.fn()}
-        onViewAll={jest.fn()}
+        onViewAll={onViewAll}
       />,
     );
   });
+  return { renderer, onConfirmAll, onViewAll };
+}
 
-  const text = texts(renderer!);
+function pressByLabel(renderer: TestRenderer.ReactTestRenderer, label: string) {
+  const node = renderer.root.findAll(
+    (candidate) =>
+      candidate.props.accessibilityLabel === label &&
+      typeof candidate.props.onPress === 'function' &&
+      typeof candidate.type !== 'string',
+  )[0];
+  act(() => node.props.onPress());
+}
+
+beforeEach(() => {
+  mockHiddenBalance = false;
+});
+
+it('shows a collapsed summary and counts valid Ready only', () => {
+  const { renderer, onConfirmAll, onViewAll } = render([
+    ready('c1'),
+    ready('c2', 'GrabFood', 20),
+    ready('c3', 'Ya Kun', 5),
+    ready('c6', ''),
+    failed('c4'),
+    reading('c5'),
+  ]);
+
+  const text = texts(renderer);
+  expect(text).toContain('3 receipts ready');
   expect(text).toContain('Confirm all (3)');
   expect(text).toContain('View all (6)');
-  expect(text).toContain('· 2 failed');
-  expect(text).not.toContain('c4');
-  expect(text).not.toContain('c6');
+  expect(text).toContain('1 needs details');
+  expect(text).toContain('1 failed');
+  expect(text).toContain('1 reading');
+  expect(text).toContain('-$35.00');
+  expect(text).not.toContain('c1');
+
+  pressByLabel(renderer, 'Confirm all 3 ready receipts');
+  expect(onConfirmAll).toHaveBeenCalled();
+
+  pressByLabel(renderer, 'View all 6 receipts');
+  expect(onViewAll).toHaveBeenCalled();
 });
 
-it('hides the card when nothing is active', () => {
-  let renderer: TestRenderer.ReactTestRenderer;
-  act(() => {
-    renderer = TestRenderer.create(
-      <ReceiptBatchCard
-        items={[]}
-        onConfirm={jest.fn()}
-        onConfirmAll={jest.fn()}
-        onEdit={jest.fn()}
-        onRetry={jest.fn()}
-        onViewAll={jest.fn()}
-      />,
-    );
-  });
+it('expands to individual receipt rows from the header', () => {
+  const { renderer } = render([ready('c1'), ready('c2'), ready('c3'), failed('c4')]);
 
-  expect(renderer!.toJSON()).toBeNull();
+  expect(texts(renderer)).not.toContain('c1');
+
+  pressByLabel(renderer, 'Expand receipt summary');
+  expect(texts(renderer)).toContain('c1');
+  expect(texts(renderer)).toContain('c2');
+  expect(texts(renderer)).toContain('c3');
+
+  pressByLabel(renderer, 'Collapse receipt summary');
+  expect(texts(renderer)).not.toContain('c1');
 });
 
-it('does not offer Confirm all when every Ready item needs details', () => {
-  let renderer: TestRenderer.ReactTestRenderer;
-  act(() => {
-    renderer = TestRenderer.create(
-      <ReceiptBatchCard
-        items={[ready('c1', ''), reading('c2')]}
-        onConfirm={jest.fn()}
-        onConfirmAll={jest.fn()}
-        onEdit={jest.fn()}
-        onRetry={jest.fn()}
-        onViewAll={jest.fn()}
-      />,
-    );
-  });
+it('hides the card when only reading or failed items remain', () => {
+  const { renderer } = render([reading('c1'), failed('c2')]);
 
-  const text = texts(renderer!);
+  expect(renderer.toJSON()).toBeNull();
+});
+
+it('shows needs details without Confirm all when every Ready item is invalid', () => {
+  const { renderer } = render([ready('c1', ''), reading('c2')]);
+
+  const text = texts(renderer);
+  expect(text).toContain('1 receipt needs details');
   expect(text).not.toContain('Confirm all');
-  expect(text).toContain('· 1 reading');
+});
+
+it('masks the summary total when balances are hidden', () => {
+  mockHiddenBalance = true;
+
+  const { renderer } = render([ready('c1'), ready('c2')]);
+
+  expect(texts(renderer)).toContain('-••••');
+  expect(texts(renderer)).not.toContain('-$20.00');
 });

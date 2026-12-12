@@ -60,6 +60,7 @@ ReceiptBatchContext.items
 - Tapping the month opens the month/year modal.
 - Tapping a transaction opens the edit sheet.
 - The add button is owned by the custom tab bar and opens the add flow.
+- The Ready to confirm card is a collapsed summary by default; tapping the header expands up to 3 individual rows. It hides when only reading/failed items remain, leaving the banner in control.
 - The Ready to confirm card counts only valid Ready items; Confirm all confirms those items, including `items_mismatch` warnings.
 - The Home-only banner precedence is Ready > Reading > Failed. The Home tab badge is an indicator only; review opens from the card or banner.
 - The Home card, banner, and tab indicator appear on mobile and on web.
