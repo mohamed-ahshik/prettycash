@@ -48,9 +48,11 @@ import {
 } from '../services/receiptBatch/queue';
 import { OwnerMismatchError, receiptBatchStore } from '../services/receiptBatch/store';
 import type { BatchItem, SessionCapture } from '../services/receiptBatch/types';
+import { webPhotoStore } from '../services/receiptBatch/webPhotoStore';
 import type { ReceiptDraft, Transaction } from '../types';
 
 export interface ReceiptBatchValue {
+  available: boolean;
   items: BatchItem[];
   activeCount: number;
   readyCount: number;
@@ -77,6 +79,7 @@ const initializedUsers = new Set<string>();
 const noop = async () => {};
 
 const EMPTY_BATCH_VALUE: ReceiptBatchValue = {
+  available: false,
   items: [],
   activeCount: 0,
   readyCount: 0,
@@ -103,7 +106,28 @@ function isProcessable(item: BatchItem): boolean {
 }
 
 export function ReceiptBatchProvider({ children }: { children: React.ReactNode }) {
-  if (Platform.OS === 'web') {
+  const [available, setAvailable] = useState(Platform.OS !== 'web');
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      setAvailable(true);
+      return;
+    }
+    let cancelled = false;
+    void webPhotoStore
+      .isAvailable()
+      .then((value) => {
+        if (!cancelled) setAvailable(value);
+      })
+      .catch(() => {
+        if (!cancelled) setAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!available) {
     return (
       <ReceiptBatchContext.Provider value={EMPTY_BATCH_VALUE}>
         {children}
@@ -649,6 +673,7 @@ function ReceiptBatchProviderNative({ children }: { children: React.ReactNode })
 
   const value = useMemo<ReceiptBatchValue>(
     () => ({
+      available: true,
       items,
       activeCount,
       readyCount,

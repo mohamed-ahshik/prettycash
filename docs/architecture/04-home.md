@@ -62,6 +62,7 @@ ReceiptBatchContext.items
 - The add button is owned by the custom tab bar and opens the add flow.
 - The Ready to confirm card counts only valid Ready items; Confirm all confirms those items, including `items_mismatch` warnings.
 - The Home-only banner precedence is Ready > Reading > Failed. The Home tab badge is an indicator only; review opens from the card or banner.
+- The Home card, banner, and tab indicator appear on mobile and on web.
 - Nothing auto-opens when a batch finishes.
 - Visually hidden balances still preserve layout through masked values.
 
@@ -80,4 +81,6 @@ ReceiptBatchContext.items
 - [[2026-09-18-hide-show-balance]]
 - [[2026-12-12-batch-receipt-scanning-design]] (implemented in code; device matrix pending)
 - [[2026-12-12-batch-receipt-scanning|Batch scanning implementation plan]]
+- [[2026-12-12-batch-receipt-scanning-web-design]] (implemented in code; browser matrix pending)
+- [[2026-12-12-batch-receipt-scanning-web|Web batch implementation plan]]
 - [[architecture-index|Back to architecture index]]

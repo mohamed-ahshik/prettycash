@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 import { createId } from '../../utils/ids';
 import { deleteFile, prepareImage } from './images';
 import { receiptBatchStore } from './store';
@@ -8,6 +9,15 @@ export const MAX_BATCH_SIZE = 10;
 
 function compatible(): ImagePicker.UIImagePickerPreferredAssetRepresentationMode {
   return ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible;
+}
+
+function preferredAssetOption(): Pick<
+  ImagePicker.ImagePickerOptions,
+  'preferredAssetRepresentationMode'
+> | Record<string, never> {
+  return Platform.OS === 'web'
+    ? {}
+    : { preferredAssetRepresentationMode: compatible() };
 }
 
 export async function pickCameraCapture(userId: string): Promise<SessionCapture | null> {
@@ -29,7 +39,7 @@ export async function pickCameraImageFor(
   const result = await ImagePicker.launchCameraAsync({
     mediaTypes: ['images'],
     quality: 1,
-    preferredAssetRepresentationMode: compatible(),
+    ...preferredAssetOption(),
   });
   if (result.canceled || !result.assets[0]) return null;
 
@@ -55,7 +65,7 @@ export async function pickGalleryCaptures(
     allowsMultipleSelection: true,
     selectionLimit: remaining,
     quality: 1,
-    preferredAssetRepresentationMode: compatible(),
+    ...preferredAssetOption(),
   });
   if (result.canceled) return [];
 
