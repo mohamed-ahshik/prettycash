@@ -1,36 +1,25 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
-import { hapticSelection, hapticSuccess } from '../lib/haptics';
+import { hapticSelection } from '../lib/haptics';
 import { fonts, radii, shadows } from '../theme';
 import type { ThemeColors } from '../theme';
 import { Icon } from './Icon';
 
-const GALLERY_HOLD_MS = 2000;
 const HINT_VISIBLE_MS = 6000;
 const HINT_STORAGE_KEY = '@prettycash/splitAddHintSeen';
-const RING_SIZE = 52;
-const RING_RADIUS = 23;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-const RING_TICK_MS = 50;
 
 interface SplitAddButtonProps {
-  onScan: () => void;
-  onGallery: () => void;
+  onAdd: () => void;
   onManual: () => void;
 }
 
-export function SplitAddButton({ onScan, onGallery, onManual }: SplitAddButtonProps) {
+export function SplitAddButton({ onAdd, onManual }: SplitAddButtonProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
-  const longPressFired = useRef(false);
   const hintVisibleRef = useRef(false);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ringTimer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const [pressing, setPressing] = useState(false);
-  const [holdProgress, setHoldProgress] = useState(0);
   const [hintVisible, setHintVisible] = useState(false);
 
   const dismissHint = useCallback(() => {
@@ -66,59 +55,10 @@ export function SplitAddButton({ onScan, onGallery, onManual }: SplitAddButtonPr
     };
   }, [dismissHint]);
 
-  const stopRing = useCallback(() => {
-    if (ringTimer.current) {
-      clearInterval(ringTimer.current);
-      ringTimer.current = null;
-    }
-    setPressing(false);
-    setHoldProgress(0);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (ringTimer.current) {
-        clearInterval(ringTimer.current);
-        ringTimer.current = null;
-      }
-    };
-  }, []);
-
-  const startRing = () => {
-    longPressFired.current = false;
-    if (ringTimer.current) {
-      clearInterval(ringTimer.current);
-      ringTimer.current = null;
-    }
-    setPressing(true);
-    setHoldProgress(0);
+  const handleAdd = () => {
+    dismissHint();
     hapticSelection();
-    const started = Date.now();
-    ringTimer.current = setInterval(() => {
-      const next = Math.min(1, (Date.now() - started) / GALLERY_HOLD_MS);
-      setHoldProgress(next);
-      if (next >= 1 && ringTimer.current) {
-        clearInterval(ringTimer.current);
-        ringTimer.current = null;
-      }
-    }, RING_TICK_MS);
-  };
-
-  const openGallery = () => {
-    longPressFired.current = true;
-    stopRing();
-    hapticSuccess();
-    dismissHint();
-    onGallery();
-  };
-
-  const handleScan = () => {
-    dismissHint();
-    if (longPressFired.current) {
-      longPressFired.current = false;
-      return;
-    }
-    onScan();
+    onAdd();
   };
 
   const handleManual = () => {
@@ -130,7 +70,7 @@ export function SplitAddButton({ onScan, onGallery, onManual }: SplitAddButtonPr
     <View style={styles.wrap}>
       {hintVisible ? (
         <View style={styles.hint}>
-          <Text style={styles.hintText}>Tap camera to scan · Hold 2s for gallery</Text>
+          <Text style={styles.hintText}>Tap camera to add · Gallery or manual</Text>
           <View style={styles.hintArrow} />
         </View>
       ) : null}
@@ -149,51 +89,12 @@ export function SplitAddButton({ onScan, onGallery, onManual }: SplitAddButtonPr
 
         <Pressable
           style={({ pressed }) => [styles.half, pressed && styles.halfPressed]}
-          onPress={handleScan}
-          onPressIn={startRing}
-          onPressOut={stopRing}
-          onLongPress={openGallery}
-          delayLongPress={GALLERY_HOLD_MS}
+          onPress={handleAdd}
           accessibilityRole="button"
-          accessibilityLabel="Scan receipt"
-          accessibilityHint="Tap to scan. Hold for 2 seconds to choose from gallery."
-          accessibilityActions={[{ name: 'gallery', label: 'Choose from gallery' }]}
-          onAccessibilityAction={(event) => {
-            if (event.nativeEvent.actionName === 'gallery') {
-              openGallery();
-            }
-          }}
+          accessibilityLabel="Add receipt"
+          accessibilityHint="Opens camera, gallery, and manual entry options."
         >
           <Icon name="camera" size={22} color={colors.primaryForeground} />
-          {pressing ? (
-            <Svg
-              width={RING_SIZE}
-              height={RING_SIZE}
-              viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
-              style={styles.ring}
-            >
-              <Circle
-                cx={RING_SIZE / 2}
-                cy={RING_SIZE / 2}
-                r={RING_RADIUS}
-                stroke="rgba(255,255,255,0.22)"
-                strokeWidth={2.5}
-                fill="none"
-              />
-              <Circle
-                cx={RING_SIZE / 2}
-                cy={RING_SIZE / 2}
-                r={RING_RADIUS}
-                stroke={colors.primaryForeground}
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeDasharray={[RING_CIRCUMFERENCE, RING_CIRCUMFERENCE]}
-                strokeDashoffset={RING_CIRCUMFERENCE * (1 - holdProgress)}
-                fill="none"
-                transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
-              />
-            </Svg>
-          ) : null}
         </Pressable>
       </View>
     </View>
@@ -238,12 +139,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
     width: 1,
     height: 20,
     backgroundColor: 'rgba(255,255,255,0.2)',
-  },
-  ring: {
-    position: 'absolute',
-    top: -4,
-    left: -4,
-    pointerEvents: 'none',
   },
   hint: {
     position: 'absolute',

@@ -14,7 +14,7 @@ Own the transaction domain end-to-end: manual entry, editing, deletion, line ite
 - Confirm batch receipt drafts through `confirm_receipt_transaction` instead of the non-idempotent insert path.
 - Update the local transaction context after writes.
 - Support editable transactions by tapping a row.
-- Split the add action into manual entry and receipt capture/gallery.
+- Split the add action into a direct manual shortcut and a tap menu for camera/gallery.
 - Maintain transaction history for home, insights, and recurring processing.
 
 ## Main files
@@ -23,7 +23,8 @@ Own the transaction domain end-to-end: manual entry, editing, deletion, line ite
 - `src/components/AddTransactionSheet.tsx` — create sheet with manual/AI modes.
 - `src/components/EditTransactionSheet.tsx` — edit sheet.
 - `src/components/TransactionRow.tsx` / `TransactionGroup.tsx` — list presentation.
-- `src/components/SplitAddButton.tsx` — camera tap + gallery hold interaction.
+- `src/components/SplitAddButton.tsx` — direct manual shortcut + tap menu trigger.
+- `src/components/AddActionSheet.tsx` — Take photo / Choose photos / Enter manually on web and mobile.
 - `src/components/TabBar.tsx` — hosts the add action.
 - `src/context/TransactionsContext.tsx` — state, CRUD, refresh, batch confirm.
 - `src/data/repositories/transactionsRepo.ts` — Supabase CRUD and `confirm_receipt_transaction`.
