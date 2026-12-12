@@ -27,7 +27,7 @@ export async function purgeReceiptBatchUser(userId: string): Promise<void> {
   }
 
   await receiptBatchStore.clear(userId).catch(() => {});
-  clearUserFiles(userId);
+  await clearUserFiles(userId);
 
   await Promise.all(
     items.flatMap((item) => {

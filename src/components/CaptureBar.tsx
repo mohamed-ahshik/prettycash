@@ -9,8 +9,8 @@ import {
   View,
 } from 'react-native';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
-import { resolveFile } from '../services/receiptBatch/images';
 import type { SessionCapture } from '../services/receiptBatch/types';
+import { useBatchPhotoUri } from '../services/receiptBatch/useBatchPhotoUri';
 import { fonts, radii, text } from '../theme';
 import type { ThemeColors } from '../theme';
 import { BottomSheet } from './BottomSheet';
@@ -26,6 +26,30 @@ interface CaptureBarProps {
   onRemoveCapture: (capture: SessionCapture) => void;
   onScan: () => void;
   onClose: () => void;
+}
+
+function CaptureThumbnail({
+  userId,
+  capture,
+  onPress,
+}: {
+  userId: string;
+  capture: SessionCapture;
+  onPress: () => void;
+}) {
+  const styles = useThemedStyles(makeStyles);
+  const uri = useBatchPhotoUri(userId, capture.fileName);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="imagebutton"
+      accessibilityLabel="Receipt photo"
+      style={styles.thumbnailButton}
+    >
+      {uri ? <Image source={{ uri }} style={styles.thumbnail} /> : null}
+    </Pressable>
+  );
 }
 
 export function CaptureBar({
@@ -79,18 +103,12 @@ export function CaptureBar({
         contentContainerStyle={styles.thumbnails}
       >
         {captures.map((capture) => (
-          <Pressable
+          <CaptureThumbnail
             key={capture.captureId}
+            userId={userId}
+            capture={capture}
             onPress={() => setSelected(capture)}
-            accessibilityRole="imagebutton"
-            accessibilityLabel="Receipt photo"
-            style={styles.thumbnailButton}
-          >
-            <Image
-              source={{ uri: resolveFile(userId, capture.fileName).uri }}
-              style={styles.thumbnail}
-            />
-          </Pressable>
+          />
         ))}
       </ScrollView>
 

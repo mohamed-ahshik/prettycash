@@ -5,9 +5,9 @@ import { useCurrency } from '../context/CurrencyContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import { useBalanceVisibility } from '../hooks/useBalanceVisibility';
 import { EXPENSE_MASK } from '../lib/balanceVisibility';
-import { resolveFile } from '../services/receiptBatch/images';
 import { isDraftValid } from '../services/receiptBatch/draft';
 import type { BatchItem } from '../services/receiptBatch/types';
+import { useBatchPhotoUri } from '../services/receiptBatch/useBatchPhotoUri';
 import { fonts, radii, text } from '../theme';
 import type { ThemeColors } from '../theme';
 import { formatSignedAmount } from '../utils/format';
@@ -48,6 +48,7 @@ export function ReceiptBatchRow({
   const { symbol, decimals } = useCurrency();
   const { hidden } = useBalanceVisibility();
   const category = expenseCategories.find((entry) => entry.id === item.draft?.categoryId);
+  const thumbnailUri = useBatchPhotoUri(ownerId, item.localFileName);
   const amount = item.draft?.amount ?? 0;
   const title = item.draft?.merchant?.trim() || (isReading(item) ? 'Reading receipt…' : 'Receipt');
   const valid = item.status === 'ready' && Boolean(item.draft) && isDraftValid(item.draft!);
@@ -78,9 +79,9 @@ export function ReceiptBatchRow({
       accessibilityLabel={`${title}. ${meta}. ${hidden ? 'Amount hidden' : amountText}`}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      {item.localFileName ? (
+      {thumbnailUri ? (
         <Image
-          source={{ uri: resolveFile(ownerId, item.localFileName).uri }}
+          source={{ uri: thumbnailUri }}
           style={styles.thumbnail}
           accessibilityIgnoresInvertColors
         />
