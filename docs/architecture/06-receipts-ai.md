@@ -10,6 +10,7 @@ Own receipt capture, upload, AI extraction, asynchronous analysis, retry/recover
 
 - Request camera/library permissions and pick receipt images.
 - Support a mobile-only batch of 1–10 receipts with a two-slot local queue.
+- Support the same batch on web with an IndexedDB photo store and browser picker.
 - Keep finished analyses as local-only, per-user drafts until confirmation.
 - Confirm drafts through the atomic `confirm_receipt_transaction` RPC and `transactions.capture_id`.
 - Encode and send receipt images to the PrettyCash vision backend.
@@ -24,6 +25,8 @@ Own receipt capture, upload, AI extraction, asynchronous analysis, retry/recover
 
 - `src/context/ReceiptBatchContext.tsx` — per-user drafts, two-slot runner, confirm, discard.
 - `src/services/receiptBatch/store.ts` — serialized per-user queue and capture-session store.
+- `src/services/receiptBatch/webPhotoStore.ts` — IndexedDB blobs for the web photo path.
+- `src/services/receiptBatch/useBatchPhotoUri.ts` — native file URI or web object URL preview.
 - `src/services/receiptBatch/queue.ts` — queue transitions, owner pin, retry matrix.
 - `src/services/receiptBatch/images.ts` — copy/resize/promote/reconcile local JPEGs.
 - `src/services/receiptBatch/picker.ts` — system camera loop and gallery multi-select.
@@ -74,7 +77,8 @@ Camera loop or gallery multi-select (1–10)
 - The queue persists `requestId` before enqueue and `jobId` in `onJobId`; relaunch resumes a `reading` job.
 - Unsent session captures are discarded on cold start. Queue items are reconciled from final files and marked `PHOTO_MISSING` when both copies are gone.
 - The owner is pinned on every item. Sign-out, account deletion, owner change, and Discard all cancel the runner and purge the old user’s keys and files.
-- Web keeps the single-image `AddTransactionSheet` path.
+- Web keeps the same queue/UI but stores JPEG blobs in IndexedDB (`prettycash-receipt-batch`) and uses the browser file input through `expo-image-picker`. Object URLs are display-only.
+- When IndexedDB is unavailable, web keeps the single-image `AddTransactionSheet` path.
 
 ## Failure model
 
@@ -92,6 +96,10 @@ Camera loop or gallery multi-select (1–10)
   - `SUBSCRIPTION_REQUIRED`: stop the queue, open the paywall once, `resumeOnPro`;
   - `UNAUTHORIZED`: stop and ask the user to sign in;
   - `PHOTO_MISSING`/`PREPARE_FAILED`: Retake or Remove.
+- Web also maps IndexedDB failures to `STORAGE_UNAVAILABLE`, quota failures to `STORAGE_FULL`, and
+  unsupported browser images to `UNSUPPORTED_IMAGE`; these are non-retryable Retake/Remove cases.
+- If IndexedDB cannot be opened at startup, the provider exposes no batch context and the legacy
+  single-image web flow remains in place.
 
 ## Receipt data
 
@@ -124,6 +132,8 @@ Transactions can retain:
 - [[2026-10-25-analyzing-stages-design]]
 - [[2026-12-12-batch-receipt-scanning-design]] (implemented in code; device matrix pending)
 - [[2026-12-12-batch-receipt-scanning|Batch scanning implementation plan]]
+- [[2026-12-12-batch-receipt-scanning-web-design]] (implemented in code; browser matrix pending)
+- [[2026-12-12-batch-receipt-scanning-web|Web batch implementation plan]]
 - [[2026-09-13-add-transaction-ai-receipt]]
 - [[2026-09-18-receipt-date-and-receipt-data]]
 - [[2026-10-24-auto-categorization]]
