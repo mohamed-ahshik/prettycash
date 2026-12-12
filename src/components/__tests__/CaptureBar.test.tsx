@@ -1,6 +1,12 @@
 import React from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
+
+const mockConfirmAction = jest.fn();
+
+jest.mock('../../lib/confirm', () => ({
+  confirmAction: (...args: unknown[]) => mockConfirmAction(...args),
+}));
 
 jest.mock('../../context/ThemeContext', () => ({
   useThemedStyles: () => ({}),
@@ -81,7 +87,7 @@ it('shows the count and starts scanning every capture', () => {
 });
 
 it('blocks Add another at ten and asks before discarding', () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  mockConfirmAction.mockReset();
   const captures = Array.from({ length: 10 }, (_, index) => capture(`c${index}`));
   const { renderer, onClose } = render(captures);
 
@@ -97,11 +103,11 @@ it('blocks Add another at ten and asks before discarding', () => {
   )[0];
   act(() => close.props.onPress());
 
-  expect(alert).toHaveBeenCalledWith(
-    'Discard 10 photos?',
-    expect.any(String),
-    expect.any(Array),
+  expect(mockConfirmAction).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: 'Discard 10 photos?',
+      confirmLabel: 'Discard',
+    }),
   );
   expect(onClose).not.toHaveBeenCalled();
-  alert.mockRestore();
 });
