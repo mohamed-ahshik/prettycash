@@ -111,7 +111,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const [sessionCaptures, setSessionCaptures] = useState<SessionCapture[]>([]);
   const [captureBarVisible, setCaptureBarVisible] = useState(false);
   const [submittingCaptures, setSubmittingCaptures] = useState(false);
-  const web = Platform.OS === 'web';
+  const legacyWeb = Platform.OS === 'web' && !batch.available;
 
   const ensureEntry = (): boolean => {
     if (!isReady) {
@@ -140,7 +140,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
   const scan = async () => {
     if (!ensureEntry()) return;
-    if (web) {
+    if (legacyWeb) {
       split.clearError();
       const image = await split.pickFromCamera();
       if (!image) return;
@@ -154,7 +154,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
   const gallery = async () => {
     if (!ensureEntry()) return;
-    if (web) {
+    if (legacyWeb) {
       split.clearError();
       const image = await split.pickFromGallery();
       if (!image) return;
