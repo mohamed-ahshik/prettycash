@@ -28,6 +28,7 @@ tags:
 - Retry and idempotency: [[2026-10-24-receipt-analysis-retry-design]]
 - Analyzing stages: [[2026-10-25-analyzing-stages-design]]
 - ADR: `docs/adr/0001-local-only-batch-drafts.md`
+- Web extension: [[2026-12-12-batch-receipt-scanning-web-design]] (proposed)
 - Design reference: external screenshots, mapped to `src/theme` tokens; not committed.
 
 ## 1. Objective
