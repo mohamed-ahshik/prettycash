@@ -22,6 +22,7 @@ import { motion } from '../theme/motion';
 import { formatTrialEnd } from '../lib/entitlement';
 import { hapticSelection } from '../lib/haptics';
 import type { PickedReceiptImage } from '../services/receiptPicker';
+import { AddActionSheet } from './AddActionSheet';
 import { AddTransactionSheet } from './AddTransactionSheet';
 import { CaptureBar } from './CaptureBar';
 import { Icon } from './Icon';
@@ -106,6 +107,7 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const batch = useReceiptBatch();
   const { canScan, isReady, isTrial, expirationDate, openPaywall } = useSubscription();
   const [sheetVisible, setSheetVisible] = useState(false);
+  const [addMenuVisible, setAddMenuVisible] = useState(false);
   const [initialImage, setInitialImage] = useState<PickedReceiptImage | null>(null);
   const [startManual, setStartManual] = useState(false);
   const [sheetKey, setSheetKey] = useState(0);
@@ -295,13 +297,24 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       {renderTab('Home')}
       {renderTab('Insights')}
       <SplitAddButton
-        onScan={() => {
+        onAdd={() => setAddMenuVisible(true)}
+        onManual={manual}
+      />
+      <AddActionSheet
+        visible={addMenuVisible}
+        onClose={() => setAddMenuVisible(false)}
+        onTakePhoto={() => {
+          setAddMenuVisible(false);
           void scan();
         }}
-        onGallery={() => {
+        onChoosePhotos={() => {
+          setAddMenuVisible(false);
           void gallery();
         }}
-        onManual={manual}
+        onManual={() => {
+          setAddMenuVisible(false);
+          manual();
+        }}
       />
       {renderTab('Categories')}
       {renderTab('Profile')}

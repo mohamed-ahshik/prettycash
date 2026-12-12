@@ -48,7 +48,7 @@ The flow has four parts:
 | Area | Decision |
 |---|---|
 | Platform | Mobile only. Web keeps the current single-image flow. |
-| Entry | Existing center add button. No separate “Scan Receipts” button. |
+| Entry | Existing center add button. The camera side opens a tap menu: Take photo / Choose photos / Enter manually. No separate “Scan Receipts” button. |
 | Camera | System camera loop. No `expo-camera`. |
 | Gallery | Multi-select, up to 10. Submission starts immediately. |
 | Batch size | 10 for camera and gallery. |
@@ -111,7 +111,9 @@ same Scan now → Home card path. Manual entry still opens the form directly.
 
 ### 5.1 Entry and quota
 
-The center add button keeps its camera/pen split. The camera side starts a batch.
+The center add button keeps its camera/pen split. The camera side opens a tap menu with
+**Take photo**, **Choose photos**, and **Enter manually**. The pencil side stays a direct manual
+shortcut. Every option is a direct tap; no camera or gallery action is hidden behind a long press.
 
 Before the camera or gallery opens:
 
@@ -127,7 +129,7 @@ Use the system camera (`ImagePicker.launchCameraAsync`) with
 `preferredAssetRepresentationMode: Compatible` on iOS. Do not add `expo-camera`.
 
 ```text
-center add → camera → photo
+center add → Add menu → Take photo → camera → photo
   → capture bar: thumbnails, “Scan now (N)”, “+ Add another”, close
   → + Add another reopens the system camera and increments N
   → Scan now submits all captures and closes the bar
@@ -143,7 +145,7 @@ center add → camera → photo
 
 ### 5.3 Gallery
 
-The existing long-press gallery entry opens a multi-select picker:
+The **Choose photos** menu option opens a multi-select picker:
 
 ```text
 launchImageLibraryAsync({
