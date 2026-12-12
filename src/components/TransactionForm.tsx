@@ -24,9 +24,11 @@ interface TransactionFormProps {
   initialType?: TransactionType;
   initialCategoryId?: string;
   initialDate?: string;
+  initialTime?: string;
   title?: string;
   submitLabel?: string;
   receiptDate?: string;
+  receiptTime?: string;
   error?: string;
   autoFocusName?: boolean;
   lockType?: boolean;
@@ -70,9 +72,11 @@ export function TransactionForm({
   initialType,
   initialCategoryId,
   initialDate,
+  initialTime,
   title = 'Add Transaction',
   submitLabel = 'Save',
   receiptDate,
+  receiptTime,
   error,
   autoFocusName = false,
   lockType = false,
@@ -94,7 +98,9 @@ export function TransactionForm({
   const [name, setName] = useState(initial?.merchant ?? '');
   const [amount, setAmount] = useState(initial?.amount !== undefined ? String(initial.amount) : '');
   const [date, setDate] = useState(initialDate ?? todayString());
-  const [time, setTime] = useState(initial?.time ? to12hTime(initial.time) : currentTimeString());
+  const [time, setTime] = useState(
+    initialTime ?? (initial?.time ? to12hTime(initial.time) : currentTimeString()),
+  );
   const [note, setNote] = useState(initial?.note ?? '');
   const [items, setItems] = useState<LineItem[]>(initialItems);
   const [type, setType] = useState<TransactionType>(initialType ?? 'expense');
@@ -146,7 +152,11 @@ export function TransactionForm({
     });
   };
 
-  const showReceiptDateHint = Boolean(receiptDate) && receiptDate !== date;
+  const receiptDisplayTime = receiptTime ? to12hTime(receiptTime) : undefined;
+  const showReceiptHint =
+    Boolean(receiptDate || receiptDisplayTime) &&
+    (receiptDate !== date || receiptDisplayTime !== time);
+  const receiptLabel = [receiptDate, receiptDisplayTime].filter(Boolean).join(' · ');
   const hasMonth = /^\d{4}-\d{2}/.test(date);
   const showMonthDisclaimer = hasMonth && date.slice(0, 7) !== currentMonthKey();
 
@@ -213,10 +223,15 @@ export function TransactionForm({
           </View>
         </View>
 
-        {showReceiptDateHint ? (
+        {showReceiptHint ? (
           <View style={styles.receiptDateRow}>
-            <Text style={styles.receiptDateText}>Receipt date: {receiptDate}</Text>
-            <Pressable onPress={() => setDate(receiptDate as string)}>
+            <Text style={styles.receiptDateText}>Receipt: {receiptLabel}</Text>
+            <Pressable
+              onPress={() => {
+                if (receiptDate) setDate(receiptDate);
+                if (receiptDisplayTime) setTime(receiptDisplayTime);
+              }}
+            >
               <Text style={styles.receiptDateUse}>Use</Text>
             </Pressable>
           </View>

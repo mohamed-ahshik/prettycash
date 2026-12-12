@@ -16,6 +16,11 @@ export interface BatchItem {
   mimeType: 'image/jpeg';
   createdAt: number;
   updatedAt: number;
+  scanDate?: string;
+  scanTime?: string;
+  useReceiptTime?: boolean;
+  transactionDate?: string;
+  transactionTime?: string;
   status: BatchItemStatus;
   requestId: string;
   jobId?: string;

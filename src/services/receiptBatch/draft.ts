@@ -2,20 +2,33 @@ import { CategoryItem, ReceiptDraft } from '../../types';
 import { selectInitialCategoryId } from '../../utils/categorySelection';
 import type { BatchItem, BatchWarning, ConfirmReceiptInput } from './types';
 
-function todayString(): string {
-  const d = new Date();
+function localDateString(ms: number): string {
+  const d = new Date(ms);
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
-function currentTimeString(): string {
-  const d = new Date();
+function localTimeString(ms: number): string {
+  const d = new Date(ms);
   let hours = d.getHours();
   const ampm = hours >= 12 ? 'PM' : 'AM';
   hours = hours % 12;
   if (hours === 0) hours = 12;
   return `${hours}:${String(d.getMinutes()).padStart(2, '0')} ${ampm}`;
+}
+
+export function scanDateTimeFromEpoch(ms: number): { date: string; time: string } {
+  return { date: localDateString(ms), time: localTimeString(ms) };
+}
+
+export function scanDateTime(item: BatchItem): { date: string; time: string } {
+  const capturedAt = Number.isFinite(item.createdAt) ? item.createdAt : Date.now();
+  const fallback = scanDateTimeFromEpoch(capturedAt);
+  return {
+    date: item.scanDate ?? fallback.date,
+    time: item.scanTime ?? fallback.time,
+  };
 }
 
 function isValidDate(value: string | undefined): value is string {
@@ -62,12 +75,21 @@ export function draftToTransactionInput(
   const categoryId = selectInitialCategoryId(draft, expenseCategories) ?? null;
   const category = expenseCategories.find((entry) => entry.id === categoryId);
   const amount = Number(draft.amount);
+  const scan = scanDateTime(item);
+  const receiptDate = isValidDate(draft.date) ? draft.date : undefined;
+  const receiptTime = draft.time?.trim() || undefined;
+  const useReceipt = Boolean(item.useReceiptTime);
+  const manualDate =
+    item.transactionDate && isValidDate(item.transactionDate)
+      ? item.transactionDate
+      : undefined;
+  const manualTime = item.transactionTime?.trim() || undefined;
 
   return {
     captureId: item.captureId,
     name: draft.merchant.trim(),
-    date: isValidDate(draft.date) ? draft.date : todayString(),
-    time: draft.time?.trim() || currentTimeString(),
+    date: useReceipt && receiptDate ? receiptDate : manualDate ?? scan.date,
+    time: useReceipt && receiptTime ? receiptTime : manualTime ?? scan.time,
     categoryId,
     type: 'expense',
     amount,
