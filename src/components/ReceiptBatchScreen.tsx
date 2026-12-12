@@ -95,22 +95,24 @@ export function ReceiptBatchScreen({ visible, onClose }: ReceiptBatchScreenProps
     >
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         {editing ? (
-          <ReceiptBatchEdit
-            item={editing}
-            onSave={async (input) => {
-              await updateDraft(editing.captureId, input);
-              setEditingId(null);
-            }}
-            onCancel={() => setEditingId(null)}
-            onRemove={async () => {
-              await remove(editing.captureId);
-              setEditingId(null);
-            }}
-            onRetake={async () => {
-              await retake(editing.captureId);
-              setEditingId(null);
-            }}
-          />
+          <View style={styles.content}>
+            <ReceiptBatchEdit
+              item={editing}
+              onSave={async (input) => {
+                await updateDraft(editing.captureId, input);
+                setEditingId(null);
+              }}
+              onCancel={() => setEditingId(null)}
+              onRemove={async () => {
+                await remove(editing.captureId);
+                setEditingId(null);
+              }}
+              onRetake={async () => {
+                await retake(editing.captureId);
+                setEditingId(null);
+              }}
+            />
+          </View>
         ) : (
           <View style={styles.content}>
             <View style={styles.header}>
@@ -211,6 +213,9 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   content: {
     flex: 1,
+    width: '100%',
+    maxWidth: 430,
+    alignSelf: 'center',
     paddingHorizontal: 20,
     paddingTop: 8,
   },

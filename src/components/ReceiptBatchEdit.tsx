@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useCategories } from '../context/CategoriesContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
-import { resolveFile } from '../services/receiptBatch/images';
 import type { BatchItem } from '../services/receiptBatch/types';
+import { useBatchPhotoUri } from '../services/receiptBatch/useBatchPhotoUri';
 import { selectInitialCategoryId } from '../utils/categorySelection';
 import { fonts, radii, text } from '../theme';
 import type { ThemeColors } from '../theme';
@@ -33,9 +33,7 @@ export function ReceiptBatchEdit({
   const [busy, setBusy] = useState(false);
 
   const initials = selectInitialCategoryId(item.draft, expenseCategories);
-  const localUri = item.localFileName
-    ? resolveFile(item.ownerId, item.localFileName).uri
-    : null;
+  const localUri = useBatchPhotoUri(item.ownerId, item.localFileName);
 
   const handleSave = async (input: Omit<Transaction, 'id'>) => {
     setBusy(true);
