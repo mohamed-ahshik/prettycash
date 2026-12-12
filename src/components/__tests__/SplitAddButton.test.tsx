@@ -20,43 +20,56 @@ jest.mock('../Icon', () => ({ Icon: () => null }));
 
 import { SplitAddButton } from '../SplitAddButton';
 
-function render() {
-  const onAdd = jest.fn();
+function render(withGallery: boolean) {
+  const onScan = jest.fn();
+  const onGallery = jest.fn();
   const onManual = jest.fn();
   let renderer!: TestRenderer.ReactTestRenderer;
   act(() => {
     renderer = TestRenderer.create(
-      <SplitAddButton onAdd={onAdd} onManual={onManual} />,
+      <SplitAddButton
+        onScan={onScan}
+        onGallery={withGallery ? onGallery : undefined}
+        onManual={onManual}
+      />,
     );
   });
-  return { renderer, onAdd, onManual };
+  return { renderer, onScan, onGallery, onManual };
 }
 
-function pressByLabel(renderer: TestRenderer.ReactTestRenderer, label: string) {
-  const node = renderer.root.findAll(
+function camera(renderer: TestRenderer.ReactTestRenderer) {
+  return renderer.root.findAll(
     (candidate) =>
-      candidate.props.accessibilityLabel === label &&
+      (candidate.props.accessibilityLabel === 'Add receipt' ||
+        candidate.props.accessibilityLabel === 'Scan receipt') &&
       typeof candidate.props.onPress === 'function' &&
       typeof candidate.type !== 'string',
   )[0];
-  act(() => node.props.onPress());
 }
 
-it('opens the add menu from a direct tap and keeps manual entry direct', () => {
-  const { renderer, onAdd, onManual } = render();
+it('opens the web menu from a direct tap and keeps manual entry direct', () => {
+  const { renderer, onScan, onManual } = render(false);
 
-  pressByLabel(renderer, 'Add receipt');
-  pressByLabel(renderer, 'Enter manually');
+  act(() => camera(renderer).props.onPress());
+  const manual = renderer.root.findAll(
+    (candidate) =>
+      candidate.props.accessibilityLabel === 'Enter manually' &&
+      typeof candidate.props.onPress === 'function' &&
+      typeof candidate.type !== 'string',
+  )[0];
+  act(() => manual.props.onPress());
 
-  expect(onAdd).toHaveBeenCalled();
+  expect(onScan).toHaveBeenCalled();
   expect(onManual).toHaveBeenCalled();
+  expect(camera(renderer).props.onLongPress).toBeUndefined();
 });
 
-it('does not require a long press', () => {
-  const { renderer } = render();
-  const camera = renderer.root.findAll(
-    (candidate) => candidate.props.accessibilityLabel === 'Add receipt',
-  )[0];
+it('keeps tap-to-scan and hold-for-gallery on mobile', () => {
+  const { renderer, onScan, onGallery } = render(true);
 
-  expect(camera.props.onLongPress).toBeUndefined();
+  act(() => camera(renderer).props.onPress());
+  act(() => camera(renderer).props.onLongPress());
+
+  expect(onScan).toHaveBeenCalled();
+  expect(onGallery).toHaveBeenCalled();
 });
