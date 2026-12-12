@@ -48,7 +48,7 @@ The flow has four parts:
 | Area | Decision |
 |---|---|
 | Platform | Mobile only. Web keeps the current single-image flow. |
-| Entry | Existing center add button. The camera side opens a tap menu: Take photo / Choose photos / Enter manually. No separate “Scan Receipts” button. |
+| Entry | Existing center add button. Mobile: camera tap scans, hold 2s opens gallery. Web: camera tap opens Take photo / Choose photos / Enter manually. No separate “Scan Receipts” button. |
 | Camera | System camera loop. No `expo-camera`. |
 | Gallery | Multi-select, up to 10. Submission starts immediately. |
 | Batch size | 10 for camera and gallery. |
@@ -111,9 +111,14 @@ same Scan now → Home card path. Manual entry still opens the form directly.
 
 ### 5.1 Entry and quota
 
-The center add button keeps its camera/pen split. The camera side opens a tap menu with
-**Take photo**, **Choose photos**, and **Enter manually**. The pencil side stays a direct manual
-shortcut. Every option is a direct tap; no camera or gallery action is hidden behind a long press.
+The center add button keeps its camera/pen split.
+
+- **Mobile:** tapping the camera starts a batch; holding it for 2 seconds opens the gallery.
+- **Web:** tapping the camera opens a direct tap menu with **Take photo**, **Choose photos**, and
+  **Enter manually**. The menu is required because browsers block file pickers opened from a timer.
+- The pencil side remains a direct manual shortcut on both platforms.
+
+Every option is a direct tap on web; no camera or gallery file picker is hidden behind a long press.
 
 Before the camera or gallery opens:
 
@@ -145,7 +150,8 @@ center add → Add menu → Take photo → camera → photo
 
 ### 5.3 Gallery
 
-The **Choose photos** menu option opens a multi-select picker:
+On mobile, hold the camera for 2 seconds to open the multi-select picker. On web, choose
+**Choose photos** from the add menu. Both open the same multi-select behavior:
 
 ```text
 launchImageLibraryAsync({

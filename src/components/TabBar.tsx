@@ -297,7 +297,17 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       {renderTab('Home')}
       {renderTab('Insights')}
       <SplitAddButton
-        onAdd={() => setAddMenuVisible(true)}
+        onScan={() => {
+          if (Platform.OS === 'web') setAddMenuVisible(true);
+          else void scan();
+        }}
+        onGallery={
+          Platform.OS === 'web'
+            ? undefined
+            : () => {
+                void gallery();
+              }
+        }
         onManual={manual}
       />
       <AddActionSheet

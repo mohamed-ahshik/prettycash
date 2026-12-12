@@ -17,8 +17,8 @@ Read the exact versioned docs at https://docs.expo.dev/versions/v58.0.0/ before 
 
 # Cross-platform add flow
 - Every add or capture action must work on both web and mobile.
-- Do not hide camera or gallery behind a long press. Use an explicit tap, menu item, or separate button.
-- Web file pickers must open from a direct user gesture; never from a timer, long press, or deferred callback.
+- Mobile may keep the existing hinted tap-camera / hold-for-gallery interaction.
+- Web must use explicit tap or menu items; never open a file picker from a timer, long press, or deferred callback.
 - Implement and verify the web path first, then the mobile path, before opening the implementation PR.
 
 
