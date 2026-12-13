@@ -3,6 +3,7 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
     configure: jest.fn(),
     hasPlayServices: jest.fn(),
     signIn: jest.fn(),
+    signOut: jest.fn(),
   },
   statusCodes: {
     SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED',
@@ -20,12 +21,13 @@ jest.mock('../../lib/supabase', () => ({
 import { Platform } from 'react-native';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { supabase } from '../../lib/supabase';
-import { signInWithGoogleNative } from '../googleAuth';
+import { signInWithGoogleNative, signOutFromGoogle } from '../googleAuth';
 
 const mockGoogleSignin = GoogleSignin as unknown as {
   configure: jest.Mock;
   hasPlayServices: jest.Mock;
   signIn: jest.Mock;
+  signOut: jest.Mock;
 };
 const mockSignInWithIdToken = supabase.auth.signInWithIdToken as jest.Mock;
 const originalPlatform = Platform.OS;
@@ -49,6 +51,7 @@ beforeEach(() => {
     type: 'success',
     data: { idToken: 'google-id-token' },
   });
+  mockGoogleSignin.signOut.mockResolvedValue(null);
   mockSignInWithIdToken.mockResolvedValue({ error: null });
 });
 
@@ -134,4 +137,45 @@ it('propagates Supabase sign-in errors', async () => {
   mockSignInWithIdToken.mockResolvedValue({ error: supabaseError });
 
   await expect(signInWithGoogleNative()).rejects.toThrow('Invalid Google token');
+});
+
+it('configures Google before clearing the cached account', async () => {
+  await signOutFromGoogle();
+
+  expect(mockGoogleSignin.configure).toHaveBeenCalledWith(
+    expect.objectContaining({
+      webClientId: 'web-client-id.apps.googleusercontent.com',
+      iosClientId: 'ios-client-id.apps.googleusercontent.com',
+      scopes: ['profile', 'email'],
+    }),
+  );
+  expect(mockGoogleSignin.signOut).toHaveBeenCalledTimes(1);
+  expect(mockGoogleSignin.configure.mock.invocationCallOrder[0]).toBeLessThan(
+    mockGoogleSignin.signOut.mock.invocationCallOrder[0],
+  );
+});
+
+it('does nothing on web', async () => {
+  Platform.OS = 'web';
+
+  await signOutFromGoogle();
+
+  expect(mockGoogleSignin.configure).not.toHaveBeenCalled();
+  expect(mockGoogleSignin.signOut).not.toHaveBeenCalled();
+});
+
+it('does nothing when the web client ID is missing', async () => {
+  process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = '';
+  process.env.GCLOUD_CLIENT_ID = '';
+
+  await signOutFromGoogle();
+
+  expect(mockGoogleSignin.configure).not.toHaveBeenCalled();
+  expect(mockGoogleSignin.signOut).not.toHaveBeenCalled();
+});
+
+it('swallows Google sign-out errors', async () => {
+  mockGoogleSignin.signOut.mockRejectedValue(new Error('Google sign-out failed'));
+
+  await expect(signOutFromGoogle()).resolves.toBeUndefined();
 });

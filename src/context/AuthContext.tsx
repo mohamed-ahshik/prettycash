@@ -6,7 +6,7 @@ import { Session, User } from '@supabase/supabase-js';
 import { posthog } from '../lib/posthog';
 import { supabase } from '../lib/supabase';
 import { unregisterPushToken } from '../lib/notifications';
-import { signInWithGoogleNative } from '../services/googleAuth';
+import { signInWithGoogleNative, signOutFromGoogle } from '../services/googleAuth';
 import { purgeReceiptBatchUser } from '../services/receiptBatch/purge';
 import { resolveInitialSession } from './session';
 
@@ -182,6 +182,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const userId = session?.user?.id;
     if (userId) await purgeReceiptBatchUser(userId).catch(() => {});
     await unregisterPushToken().catch(() => {});
+    await signOutFromGoogle();
     try {
       const { error } = await supabase.auth.signOut();
       if (!error) return;

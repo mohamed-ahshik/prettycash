@@ -107,3 +107,26 @@ export async function signInWithGoogleNative(): Promise<GoogleSignInResult> {
 
   return 'success';
 }
+
+export async function signOutFromGoogle(): Promise<void> {
+  if (Platform.OS === 'web') return;
+
+  const google = getNativeModule();
+  if (!google) return;
+
+  const webClientId = getWebClientId();
+  if (!webClientId) return;
+
+  try {
+    // Native signOut() rejects when no client was configured in this process,
+    // so configure first. Any failure is best-effort and must not block app sign-out.
+    google.GoogleSignin.configure({
+      webClientId,
+      iosClientId: getIosClientId(),
+      scopes: ['profile', 'email'],
+    });
+    await google.GoogleSignin.signOut();
+  } catch {
+    // Best effort: Google state must never block app sign-out.
+  }
+}

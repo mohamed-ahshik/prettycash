@@ -17,6 +17,7 @@ Own user authentication, session restoration, identity propagation, and login su
 - Keep the UI aligned with the providers that are actually enabled.
 - Keep PostHog identity synchronized with the Supabase user.
 - Remove the device push token on sign-out.
+- Clear the cached Google account on sign-out so the next Google sign-in shows the account picker.
 - Own account-deletion requests, the 30-day pending state, and local sign-out after a purge.
 - Decide whether the app shows login or an anonymous session.
 
