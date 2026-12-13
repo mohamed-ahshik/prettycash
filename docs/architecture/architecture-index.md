@@ -83,7 +83,7 @@ flowchart TB
 | Email magic link | Android, web | Enabled — normal path |
 | Email + password | Android, web | Enabled for the Play reviewer email only |
 | Google | Android native; web OAuth | Enabled |
-| Facebook | Native browser / web OAuth | Disabled in Supabase (button still visible) |
+| Facebook | — | Hidden for now (button removed; Supabase provider disabled) |
 | Apple | — | Not implemented; iOS out of scope |
 
 - Same verified email across magic link and Google resolves to one Supabase user (automatic linking); profile, data and RevenueCat follow that user ID.

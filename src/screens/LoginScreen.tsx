@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { BrandMark } from '../components/BrandMark';
-import { FacebookLogo, GoogleLogo } from '../components/SocialLogo';
+import { GoogleLogo } from '../components/SocialLogo';
 import { REVIEWER_EMAIL } from '../config';
 import { useAuth } from '../context/AuthContext';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -24,7 +24,7 @@ import { getAuthErrorMessage } from '../utils/errorMessage';
 const SHOW_GOOGLE_SIGN_IN = true;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type BusyState = 'google' | 'facebook' | 'email' | null;
+type BusyState = 'google' | 'email' | null;
 
 export function LoginScreen() {
   const styles = useThemedStyles(makeStyles);
@@ -40,11 +40,11 @@ export function LoginScreen() {
     if (authError) setError(getAuthErrorMessage(authError));
   }, [authError]);
 
-  const handleSignIn = async (provider: 'google' | 'facebook') => {
+  const handleGoogleSignIn = async () => {
     setError(null);
-    setBusy(provider);
+    setBusy('google');
     try {
-      await signInWithProvider(provider);
+      await signInWithProvider('google');
     } catch (e) {
       setError(
         e && typeof e === 'object'
@@ -187,7 +187,7 @@ export function LoginScreen() {
                 styles.socialButton,
                 pressed && styles.pressed,
               ]}
-              onPress={() => handleSignIn('google')}
+              onPress={handleGoogleSignIn}
               disabled={busy !== null}
             >
               <GoogleLogo size={20} />
@@ -197,19 +197,6 @@ export function LoginScreen() {
             </Pressable>
           ) : null}
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.socialButton,
-              pressed && styles.pressed,
-            ]}
-            onPress={() => handleSignIn('facebook')}
-            disabled={busy !== null}
-          >
-            <FacebookLogo size={20} />
-            <Text style={styles.socialText}>
-              {busy === 'facebook' ? 'Connecting…' : 'Continue with Facebook'}
-            </Text>
-          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
       </SafeAreaView>
