@@ -28,7 +28,7 @@ Own user authentication, session restoration, identity propagation, and login su
 - `src/lib/supabase.ts` — Supabase client, PKCE, storage adapter.
 - `src/lib/reviewerEmail.ts` — identifies the Play reviewer account.
 - `src/screens/LoginScreen.tsx` — email, Google, Facebook, and reviewer entry points.
-- `src/services/googleAuth.ts` — native Google SDK → Supabase ID-token exchange; clears the cached Google account on sign-out.
+- `src/services/googleAuth.ts` — native Google SDK → Supabase ID-token exchange.
 - `src/lib/notifications.ts` — push-token cleanup on sign-out.
 - `src/context/DeletionContext.tsx` — deletion request state, app-wide pending gate, cancel/delete-now actions.
 - `src/components/DeletionGate.tsx` — renders the pending screen instead of the app while a request is pending.
