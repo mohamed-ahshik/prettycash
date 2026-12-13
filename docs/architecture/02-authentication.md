@@ -17,6 +17,7 @@ Own user authentication, session restoration, identity propagation, and login su
 - Keep the UI aligned with the providers that are actually enabled.
 - Keep PostHog identity synchronized with the Supabase user.
 - Remove the device push token on sign-out.
+- Clear the cached Google account on sign-out so the next Google sign-in shows the account picker.
 - Own account-deletion requests, the 30-day pending state, and local sign-out after a purge.
 - Decide whether the app shows login or an anonymous session.
 
@@ -27,7 +28,7 @@ Own user authentication, session restoration, identity propagation, and login su
 - `src/lib/supabase.ts` — Supabase client, PKCE, storage adapter.
 - `src/lib/reviewerEmail.ts` — identifies the Play reviewer account.
 - `src/screens/LoginScreen.tsx` — email, Google, Facebook, and reviewer entry points.
-- `src/services/googleAuth.ts` — native Google SDK → Supabase ID-token exchange.
+- `src/services/googleAuth.ts` — native Google SDK → Supabase ID-token exchange; clears the cached Google account on sign-out.
 - `src/lib/notifications.ts` — push-token cleanup on sign-out.
 - `src/context/DeletionContext.tsx` — deletion request state, app-wide pending gate, cancel/delete-now actions.
 - `src/components/DeletionGate.tsx` — renders the pending screen instead of the app while a request is pending.

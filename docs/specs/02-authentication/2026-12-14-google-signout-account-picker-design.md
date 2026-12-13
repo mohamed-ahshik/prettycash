@@ -1,6 +1,6 @@
 # Google Account Picker After Sign-Out
 
-Implementation status: Not started
+Implementation status: Implemented; multi-account device verification pending
 
 ## Problem
 
