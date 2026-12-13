@@ -26,7 +26,7 @@ Own user authentication, session restoration, identity propagation, and login su
 - `src/context/session.ts` — initial session/anonymous-session resolution.
 - `src/lib/supabase.ts` — Supabase client, PKCE, storage adapter.
 - `src/lib/reviewerEmail.ts` — identifies the Play reviewer account.
-- `src/screens/LoginScreen.tsx` — email, Google, Facebook, and reviewer entry points.
+- `src/screens/LoginScreen.tsx` — email, Google, and reviewer entry points.
 - `src/services/googleAuth.ts` — native Google SDK → Supabase ID-token exchange.
 - `src/lib/notifications.ts` — push-token cleanup on sign-out.
 - `src/context/DeletionContext.tsx` — deletion request state, app-wide pending gate, cancel/delete-now actions.
@@ -50,7 +50,7 @@ Live provider status comes from the Supabase project settings (`/auth/v1/setting
 | Email magic link | email field → Continue | Android, web | **Enabled** | Normal path for users and reviewers. Sent via `signInWithOtp`; the link returns to the app/web origin. |
 | Email + password | email equals `EXPO_PUBLIC_TEST_EMAIL` | Android, web | **Enabled for reviewer only** | The password field replaces the magic link for the Play reviewer account. The password is typed, never stored or bundled. |
 | Google | Continue with Google | Android native; web OAuth | **Enabled** | Android uses the Google SDK then `supabase.auth.signInWithIdToken`; web uses browser OAuth. iOS client ID is deferred. |
-| Facebook | Continue with Facebook | Native browser OAuth; web OAuth | **Disabled in Supabase** | The button is currently visible in `LoginScreen`, but the provider is off; tapping it fails until Facebook is enabled. |
+| Facebook | none | — | **Hidden for now** | The button was removed from `LoginScreen`. The Supabase provider remains off and the `AuthContext` Facebook branch is retained for when it is re-enabled. |
 | Apple | none | — | **Not implemented** | Supabase Apple provider is off. iOS is out of scope for now; an Apple private-relay email would be a separate account unless manually linked. |
 
 Provider settings on the live project: `email: true`, `google: true`, `facebook: false`, `apple: false`, `mailer_autoconfirm: false`, `disable_signup: false`.
@@ -59,7 +59,7 @@ Provider settings on the live project: `email: true`, `google: true`, `facebook:
 
 ### Browser OAuth
 
-Used on web for Google, and on all platforms for Facebook when the provider is enabled.
+Used on web for Google. The Facebook branch remains in `AuthContext` but has no UI entry point.
 
 ```text
 LoginScreen
@@ -108,7 +108,7 @@ Supabase's default linking domain automatically links identities with the same *
 
 ## Identity and analytics
 
-`AuthProvider` subscribes to Supabase auth changes. When a user signs in, PostHog receives `identify(user.id, { email, name })`; on sign-out, PostHog resets. Email, display name, and Google/Facebook metadata are read from the Supabase user.
+`AuthProvider` subscribes to Supabase auth changes. When a user signs in, PostHog receives `identify(user.id, { email, name })`; on sign-out, PostHog resets. Email, display name, and Google metadata are read from the Supabase user.
 
 ## Account deletion
 
@@ -160,7 +160,7 @@ The UID is the only key to the storage prefix and the job rows, so steps 1–3 m
 
 ## Known gaps
 
-- Facebook is visible in the login UI while the Supabase provider is disabled.
+- Facebook sign-in is removed from the login UI for now; the Supabase provider remains disabled. Re-add the button when the provider is enabled.
 - No manual link/unlink UI for Google/Apple identities.
 - Apple sign-in is not configured (iOS is out of scope).
 - Account deletion is implemented in the app. The external web deletion resource required by Play is not built, so Play submission stays blocked on that page and the privacy-policy update.
